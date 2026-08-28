@@ -33,7 +33,11 @@ class SampleData {
 //            Score.self
         ])
         
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true,
+            cloudKitDatabase: .none
+        )
         
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
