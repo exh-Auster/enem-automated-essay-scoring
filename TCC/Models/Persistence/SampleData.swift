@@ -33,7 +33,11 @@ class SampleData {
 //            Score.self
         ])
         
-        let modelConfiguration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+        let modelConfiguration = ModelConfiguration(
+            schema: schema,
+            isStoredInMemoryOnly: true,
+            cloudKitDatabase: .none
+        )
         
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
@@ -51,7 +55,7 @@ class SampleData {
 //        }
         
         for essay in Essay.sampleData {
-            essay.iterations.append(iteration)
+            essay.iterations?.append(iteration)
             context.insert(essay)
         }
         
