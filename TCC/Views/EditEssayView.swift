@@ -5,7 +5,6 @@
 //  Created by Felipe Ribeiro on 27/07/25.
 //
 
-import NaturalLanguage
 import OSLog
 import SwiftData
 import SwiftUI
@@ -68,15 +67,13 @@ struct EditEssayView: View {
                             isShowingImportConfirmationSheet = true
                         }
                         
-                        if let maxIterations = iteration.essay?.maxIterations {
-                            Button {
-                                importPreviousIteration()
-                            } label: {
-                                Label("Importar iteração anterior", systemImage: "arrow.counterclockwise")
-                            }
-                            .buttonStyle(.glassProminent)
-                            .disabled(maxIterations < 2)
+                        Button {
+                            importPreviousIteration()
+                        } label: {
+                            Label("Importar iteração anterior", systemImage: "arrow.counterclockwise")
                         }
+                        .buttonStyle(.glassProminent)
+                        .disabled(iteration.previousIteration == nil)
                     }
                     .buttonStyle(.glass)
                 }
@@ -101,7 +98,7 @@ struct EditEssayView: View {
                                 addParagraph(at: i + 1)
                             }
                         } header: {
-                            let paragraphWordCount = iteration.getWordCountForParagraph(at: i) ?? 0
+                            let paragraphWordCount = iteration.wordCount(ofParagraphAt: i) ?? 0
                             
                             // TODO: use string catalogs for pluralization
                             SectionHeader(title: "Parágrafo \(i + 1) (\(paragraphWordCount) \(paragraphWordCount != 1 ? "palavras" : "palavra"))",
@@ -150,9 +147,9 @@ struct EditEssayView: View {
             
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    if !validateLength() {
+                    if iteration.hasShortParagraphs {
                         isShowingMinLengthAlert = true
-                    } else if !validateLanguage() {
+                    } else if !iteration.isInPortuguese {
                         isShowingIncorrectLanguageAlert = true
                     } else {
                         isShowingReviewScreen = true
@@ -166,8 +163,8 @@ struct EditEssayView: View {
         }
         .alert("Texto Muito Curto", isPresented: $isShowingMinLengthAlert) {
             
-        } message: { // TODO: confirm and extract
-            Text("Os parágrafos da redação devem ter, no mínimo, 50 palavras cada. Verifique o texto e tente novamente.")
+        } message: {
+            Text("Os parágrafos da redação devem ter, no mínimo, \(EssayIteration.minimumWordsPerParagraph) palavras cada. Verifique o texto e tente novamente.")
         }
         .alert("Idioma Não Reconhecido", isPresented: $isShowingIncorrectLanguageAlert) {
             
@@ -216,24 +213,6 @@ struct EditEssayView: View {
         }
     }
     
-    private func validateLength() -> Bool {
-        let minWordCount = 50 // TODO: confirm and extract
-        let wordCounts = iteration.paragraphs.map { $0.components(separatedBy: " ").count }
-        
-        guard wordCounts.allSatisfy({ $0 >= minWordCount }) else { return false }
-        
-        return true
-    }
-    
-    private func validateLanguage() -> Bool {
-        let recognizer = NLLanguageRecognizer()
-        recognizer.processString(iteration.fullText)
-        
-        guard let dominantLanguage = recognizer.dominantLanguage, dominantLanguage == .portuguese else { return false }
-        
-        return true
-    }
-    
     private func decodeTextFile(from fileURL: URL) throws -> String {
         let didStartAccessing = fileURL.startAccessingSecurityScopedResource()
         
@@ -257,7 +236,7 @@ struct EditEssayView: View {
     }
     
     private func importPreviousIteration() {
-        guard let previousIteration = iteration.essay?.iterations?.dropLast().last else { return }
+        guard let previousIteration = iteration.previousIteration else { return }
         
         iteration.paragraphs = previousIteration.paragraphs
     }

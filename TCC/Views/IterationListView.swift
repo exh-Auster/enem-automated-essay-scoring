@@ -26,7 +26,7 @@ struct IterationListView: View {
                 } actions: {
                     Button {
                         withAnimation {
-                            createIteration(for: essay)
+                            addIteration()
                         }
                     } label: {
                         Label("Adicionar iteração", systemImage: "plus")
@@ -35,9 +35,13 @@ struct IterationListView: View {
                 }
             } else {
                 List {
-                    if let iterations = essay.iterations, !iterations.filter( { !$0.isCompleted } ).isEmpty {
+                    let iterations = essay.sortedIterations
+                    let inProgress = iterations.filter { !$0.isCompleted }
+                    let completed = iterations.filter(\.isCompleted)
+                    
+                    if !inProgress.isEmpty {
                         Section("Em progresso") {
-                            ForEach(iterations.filter { $0.isCompleted == false } ) { iteration in
+                            ForEach(inProgress) { iteration in
                                 NavigationLink(value: iteration) {
                                     IterationRow(iteration: iteration)
                                 }
@@ -45,9 +49,9 @@ struct IterationListView: View {
                         }
                     }
                     
-                    if let iterations = essay.iterations, !iterations.filter(\.isCompleted).isEmpty {
+                    if !completed.isEmpty {
                         Section("Avaliadas") {
-                            ForEach(iterations.filter(\.isCompleted)) { iteration in
+                            ForEach(completed) { iteration in
                                 NavigationLink(value: iteration) {
                                     IterationRow(iteration: iteration)
                                 }
@@ -84,10 +88,10 @@ struct IterationListView: View {
             ToolbarItem {
                 Button("Nova iteração", systemImage: "plus") {
                     withAnimation {
-                        createIteration(for: essay)
+                        addIteration()
                     }
                 }
-                .disabled(!(essay.iterations?.last?.isCompleted ?? true))
+                .disabled(!essay.canAddIteration)
             }
         }
         .sheet(isPresented: $isShowingStimulusTextsSheet) {
@@ -95,16 +99,12 @@ struct IterationListView: View {
         }
     }
     
-    private func createIteration(for essay: Essay) {
-        // FIXME: throwing?
-        guard let iterations = essay.iterations, iterations.allSatisfy({ $0.isCompleted }) else { return }
-        
-        let newIteration = EssayIteration(essay: essay, date: .now)
-        modelContext.insert(newIteration)
+    private func addIteration() {
+        guard let iteration = essay.addIteration() else { return }
         
         try? modelContext.save()
         
-        path.append(newIteration)
+        path.append(iteration)
     }
     
     private func deleteIterations(at indexSet: IndexSet) {

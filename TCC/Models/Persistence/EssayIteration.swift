@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import NaturalLanguage
 import SwiftData
 
 @Model
@@ -61,14 +62,18 @@ extension EssayIteration {
     }
     
     var wordCount: Int {
-        fullText
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .count
+        Self.wordCount(of: fullText)
     }
     
     var paragraphCount: Int {
         paragraphs.count
+    }
+    
+    /// The iteration created before this one, if any.
+    var previousIteration: EssayIteration? {
+        (essay?.iterations ?? [])
+            .filter { $0.creationDate < creationDate }
+            .max { $0.creationDate < $1.creationDate }
     }
     
     /// Stores the scorer's results for all five competencies.
@@ -76,10 +81,37 @@ extension EssayIteration {
         competencyScores = [scores.c1, scores.c2, scores.c3, scores.c4, scores.c5]
     }
     
-    func getWordCountForParagraph(at index: Int) -> Int? {
+    func wordCount(ofParagraphAt index: Int) -> Int? {
         guard index < paragraphs.count else { return nil }
         
-        return paragraphs[index].components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.count
+        return Self.wordCount(of: paragraphs[index])
+    }
+    
+    private static func wordCount(of text: String) -> Int {
+        text
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .count
+    }
+}
+
+// MARK: - Submission rules
+
+extension EssayIteration {
+    /// The fewest words a paragraph can have when the iteration is submitted.
+    static let minimumWordsPerParagraph = 50 // TODO: confirm
+    
+    /// Whether any paragraph has fewer than `minimumWordsPerParagraph` words.
+    var hasShortParagraphs: Bool {
+        paragraphs.contains { Self.wordCount(of: $0) < Self.minimumWordsPerParagraph }
+    }
+    
+    /// Whether the text's dominant language is Portuguese, the language the models were trained on.
+    var isInPortuguese: Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(fullText)
+        
+        return recognizer.dominantLanguage == .portuguese
     }
 }
 
