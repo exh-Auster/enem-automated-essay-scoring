@@ -17,7 +17,7 @@ enum SchemaV1: VersionedSchema {
     }
 
     @Model
-    final class Topic {
+    nonisolated final class Topic {
         var title: String
         var source: String?
         var essays: [Essay] = []
@@ -31,7 +31,7 @@ enum SchemaV1: VersionedSchema {
     }
 
     @Model
-    final class Essay {
+    nonisolated final class Essay {
         var topic: Topic?
         var iterations: [EssayIteration] = []
         var creationDate: Date? = Date.now
@@ -43,7 +43,7 @@ enum SchemaV1: VersionedSchema {
     }
 
     @Model
-    final class EssayIteration {
+    nonisolated final class EssayIteration {
         var essay: Essay?
         var creationDate: Date
         var submissionDate: Date?

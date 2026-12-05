@@ -14,7 +14,15 @@ enum MigrationPlan: SchemaMigrationPlan {
 
     static var stages: [MigrationStage] {
         [
-            .lightweight(fromVersion: SchemaV1.self, toVersion: SchemaV2.self),
+            .custom(
+                fromVersion: SchemaV1.self,
+                toVersion: SchemaV2.self,
+                willMigrate: { context in
+                    try deleteLeftoverIterations(in: context)
+                    try context.save()
+                },
+                didMigrate: nil
+            ),
             .lightweight(fromVersion: SchemaV2.self, toVersion: SchemaV3.self),
             .custom(
                 fromVersion: SchemaV3.self,
@@ -27,6 +35,14 @@ enum MigrationPlan: SchemaMigrationPlan {
                 didMigrate: nil
             ),
         ]
+    }
+
+    /// Deletes the iterations that 1.0 and 1.1 kept after deleting their essay.
+    /// Those versions didn't sync, so an iteration without an essay can't be waiting for one from iCloud.
+    private nonisolated static func deleteLeftoverIterations(in context: ModelContext) throws {
+        for iteration in try context.fetch(FetchDescriptor<SchemaV1.EssayIteration>()) where iteration.essay == nil {
+            context.delete(iteration)
+        }
     }
 
     /// Sets each essay's topic ID from its stored topic, which `SchemaV4` removes.
