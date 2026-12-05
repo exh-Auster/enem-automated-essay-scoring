@@ -110,4 +110,5 @@ struct ResultsView: View {
             }
         }
     }
+    .environment(ScoringService.preview)
 }

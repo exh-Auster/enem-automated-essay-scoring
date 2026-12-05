@@ -84,6 +84,15 @@ extension EssayIteration {
         paragraphs.count
     }
     
+    /// Stores the scorer's results for all five competencies.
+    func record(_ scores: EssayScores) {
+        (c1Class, c1Probs) = (scores.c1.label, scores.c1.probabilities)
+        (c2Class, c2Probs) = (scores.c2.label, scores.c2.probabilities)
+        (c3Class, c3Probs) = (scores.c3.label, scores.c3.probabilities)
+        (c4Class, c4Probs) = (scores.c4.label, scores.c4.probabilities)
+        (c5Class, c5Probs) = (scores.c5.label, scores.c5.probabilities)
+    }
+    
     func getWordCountForParagraph(at index: Int) -> Int? {
         guard index < paragraphs.count else { return nil }
         

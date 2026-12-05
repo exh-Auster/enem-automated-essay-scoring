@@ -96,4 +96,5 @@ struct EssayListView: View {
             .modelContainer(SampleData.shared.modelContainer)
     }
     .modelContainer(SampleData.shared.modelContainer)
+    .environment(ScoringService.preview)
 }

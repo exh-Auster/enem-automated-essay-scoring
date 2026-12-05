@@ -7,12 +7,13 @@
 
 import NaturalLanguage
 import SwiftUI
-import Tokenizers
 
 struct IterationDebugView: View {
+    @Environment(ScoringService.self) private var scoringService
+    
     let iteration: EssayIteration
     
-    @State private var encodedPrompt: [Int] = []
+    @State private var stimulusTokenCount = 0
     @State private var tokenized: [String] = []
     @State private var encoded: [Int] = []
     @State private var decoded: String = ""
@@ -22,11 +23,10 @@ struct IterationDebugView: View {
     var body: some View {
         List {
             Section("# of tokens") {
-                Text("Prompt: \(encodedPrompt.count)")
+                Text("Prompt: \(stimulusTokenCount)")
+                    .foregroundStyle(stimulusTokenCount > ScoringInput.maxLength ? .red : .primary)
                 Text("Essay: \(encoded.count)")
-                    .foregroundStyle(encoded.count > 512 ? .red : .primary)
-                Text("Total: \(encodedPrompt.count + encoded.count)")
-                    .foregroundStyle((encodedPrompt.count + encoded.count) > 512 ? .red : .primary)
+                    .foregroundStyle(encoded.count > ScoringInput.maxLength ? .red : .primary)
             }
             
             if !possibleLanguages.isEmpty {
@@ -63,13 +63,13 @@ struct IterationDebugView: View {
         .onAppear {
             self.possibleLanguages = getlanguageHypotheses(for: iteration.fullText)
         }
-        .onAppear {
-            guard let tokenizer = BERTimbauTokenizer.shared?.tokenizer else { return }
-            let text = iteration.fullText
+        .task(id: scoringService.isReady) {
+            guard let info = scoringService.tokenDebugInfo(for: iteration) else { return }
             
-            self.tokenized = tokenizer.tokenize(text: text)
-            self.encoded = tokenizer.encode(text: text)
-            self.decoded = tokenizer.decode(tokens: encoded)
+            self.stimulusTokenCount = info.stimulusTokenCount
+            self.tokenized = info.tokens
+            self.encoded = info.tokenIDs
+            self.decoded = info.decoded
         }
     }
     
@@ -83,4 +83,5 @@ struct IterationDebugView: View {
 
 #Preview {
     IterationDebugView(iteration: SampleData.shared.iteration)
+        .environment(ScoringService.preview)
 }
