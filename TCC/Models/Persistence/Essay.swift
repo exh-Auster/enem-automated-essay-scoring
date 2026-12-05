@@ -12,6 +12,7 @@ import SwiftData
 class Essay {
     /// The `id` of the essay's topic.
     var topicID: String = ""
+    @Relationship(deleteRule: .cascade, inverse: \EssayIteration.essay)
     var iterations: [EssayIteration]? = []
     var creationDate: Date? = Date.now
     
