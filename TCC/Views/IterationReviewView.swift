@@ -18,6 +18,7 @@ struct IterationReviewView: View {
     
     @State private var isLoading = false
     @State private var isSubmitted = false
+    @State private var scoringErrorMessage: String?
     
     @Binding var path: NavigationPath
     
@@ -44,11 +45,7 @@ struct IterationReviewView: View {
             }
             
             ToolbarItem(placement: .confirmationAction) {
-                Button {
-                    Task {
-                        await rateEssay()
-                    }
-                } label: {
+                Button(action: submit) {
                     if isLoading {
                         ProgressView()
                             .popoverTip(modelLoadingTip, arrowEdge: .top)
@@ -61,9 +58,23 @@ struct IterationReviewView: View {
         .navigationDestination(isPresented: $isSubmitted) {
             ResultsView(iteration: iteration, isFirstPresentation: true, path: $path)
         }
+        .alert("Não foi possível avaliar a redação", item: $scoringErrorMessage) { _ in
+            Button("Tentar novamente", action: submit)
+            Button("Cancelar", role: .cancel) {}
+        } message: { message in
+            Text(message)
+        }
+    }
+    
+    private func submit() {
+        Task {
+            await rateEssay()
+        }
     }
     
     private func rateEssay() async {
+        guard !isLoading else { return }
+        
         ModelLoadingTip.modelsLoading = !scoringService.isReady
         isLoading = true
         
@@ -74,6 +85,7 @@ struct IterationReviewView: View {
         } catch {
             Logger.mlPipeline.error("Failed to score iteration: \(error.localizedDescription, privacy: .public)")
             ModelLoadingTip.modelsLoading = false
+            scoringErrorMessage = error.localizedDescription
             return
         }
         
