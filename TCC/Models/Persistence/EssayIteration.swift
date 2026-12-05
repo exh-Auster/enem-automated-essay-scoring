@@ -17,25 +17,12 @@ class EssayIteration {
     
     var numericID: Int = 0
     
-    var c1Class: Int?
-    var c1Probs: [Double]?
+    /// The results for competencies 1 to 5, or empty until the iteration is scored.
+    var competencyScores: [CompetencyScore] = []
     
-    var c2Class: Int?
-    var c2Probs: [Double]?
-    
-    var c3Class: Int?
-    var c3Probs: [Double]?
-    
-    var c4Class: Int?
-    var c4Probs: [Double]?
-    
-    var c5Class: Int?
-    var c5Probs: [Double]?
-    
+    /// The points for competencies 1 to 5, or `nil` until the iteration is scored.
     var scores: [Int]? {
-        guard let c1Class, let c2Class, let c3Class, let c4Class, let c5Class else { return nil }
-        
-        return [c1Class, c2Class, c3Class, c4Class, c5Class].map { $0 * 40 }
+        competencyScores.isEmpty ? nil : competencyScores.map(\.points)
     }
     
     var totalScore: Int? {
@@ -86,11 +73,7 @@ extension EssayIteration {
     
     /// Stores the scorer's results for all five competencies.
     func record(_ scores: EssayScores) {
-        (c1Class, c1Probs) = (scores.c1.label, scores.c1.probabilities)
-        (c2Class, c2Probs) = (scores.c2.label, scores.c2.probabilities)
-        (c3Class, c3Probs) = (scores.c3.label, scores.c3.probabilities)
-        (c4Class, c4Probs) = (scores.c4.label, scores.c4.probabilities)
-        (c5Class, c5Probs) = (scores.c5.label, scores.c5.probabilities)
+        competencyScores = [scores.c1, scores.c2, scores.c3, scores.c4, scores.c5]
     }
     
     func getWordCountForParagraph(at index: Int) -> Int? {

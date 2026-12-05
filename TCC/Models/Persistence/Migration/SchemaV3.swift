@@ -8,7 +8,8 @@
 import Foundation
 import SwiftData
 
-/// `SchemaV2` plus each essay's topic ID, which the migration to `SchemaV4` fills in from the stored topic.
+/// `SchemaV2` plus each essay's topic ID and each iteration's scores as one value, which the migration to
+/// `SchemaV4` copies from the properties they replace.
 ///
 /// It exists only for the migration, which can't read the old values and write the new ones in a single version.
 enum SchemaV3: VersionedSchema {
@@ -56,6 +57,7 @@ enum SchemaV3: VersionedSchema {
         var c4Probs: [Double]?
         var c5Class: Int?
         var c5Probs: [Double]?
+        var competencyScores: [CompetencyScore] = []
 
         init() {}
     }
