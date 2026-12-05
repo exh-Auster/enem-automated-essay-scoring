@@ -16,8 +16,6 @@ class EssayIteration {
     var submissionDate: Date?
     var paragraphs: [String] = []
     
-    var numericID: Int = 0
-    
     /// The results for competencies 1 to 5, or empty until the iteration is scored.
     var competencyScores: [CompetencyScore] = []
     
@@ -36,13 +34,6 @@ class EssayIteration {
         self.essay = essay
         self.creationDate = date
         self.paragraphs = paragraphs
-        
-        if let essay {
-            numericID = essay.maxIterations
-            essay.maxIterations += 1
-        } else {
-            numericID = 0
-        }
     }
 }
 
@@ -67,6 +58,13 @@ extension EssayIteration {
     
     var paragraphCount: Int {
         paragraphs.count
+    }
+    
+    /// The iteration's position among its essay's iterations by creation date, starting at 1.
+    ///
+    /// Unlike a stored number, it's the same on every device, whichever device created each iteration.
+    var number: Int {
+        (essay?.iterations ?? []).filter { $0.creationDate < creationDate }.count + 1
     }
     
     /// The iteration created before this one, if any.

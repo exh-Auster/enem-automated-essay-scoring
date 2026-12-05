@@ -121,9 +121,9 @@ struct IterationListView: View {
     @Previewable @State var path = NavigationPath()
     // TODO: fix preview data
     
-    let iterations = (0..<15).map { _ in
+    let iterations = (0..<15).map { index in
         EssayIteration(
-            date: .now,
+            date: .now.addingTimeInterval(Double(index)),
             paragraphs: ["IterationRow test"]
         )
     }

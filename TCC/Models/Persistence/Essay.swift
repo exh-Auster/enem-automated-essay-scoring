@@ -15,8 +15,6 @@ class Essay {
     var iterations: [EssayIteration]? = []
     var creationDate: Date? = Date.now
     
-    var maxIterations = 0
-    
     init(topic: Topic, iterations: [EssayIteration] = []) {
         self.topicID = topic.id
         self.iterations = iterations

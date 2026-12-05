@@ -31,7 +31,7 @@ struct IterationRow: View {
                     .fontWeight(.light)
                     .foregroundStyle(.secondary)
                 
-                Text("Iteração \(iteration.numericID + 1)")
+                Text("Iteração \(iteration.number)")
             }
             
             Spacer()
