@@ -38,13 +38,16 @@ final class ScoringService {
     }
 
     /// Scores an iteration, waiting for the scorer to load first. Retries loading after a failure.
+    ///
+    /// Throws `ScoringError.missingTopic` instead of scoring without the topic's stimulus texts.
     func score(_ iteration: EssayIteration) async throws -> EssayScores {
+        guard let stimulusTexts = iteration.essay?.topic?.stimulusTexts else {
+            throw ScoringError.missingTopic
+        }
+
         let scorer = try await loadedScorer()
 
-        return try await scorer.score(
-            paragraphs: iteration.paragraphs,
-            stimulusTexts: iteration.essay?.topic?.stimulusTexts ?? []
-        )
+        return try await scorer.score(paragraphs: iteration.paragraphs, stimulusTexts: stimulusTexts)
     }
 
     /// Tokenizer details for the debug screen, or `nil` while the scorer isn't loaded.
