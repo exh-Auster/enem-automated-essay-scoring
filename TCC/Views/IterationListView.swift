@@ -129,7 +129,7 @@ struct IterationListView: View {
     }
     
     let essay = Essay(
-        topic: Topic.topics.first!,
+        topic: Topic.all.first!,
         iterations: iterations
     )
     
@@ -143,7 +143,7 @@ struct IterationListView: View {
 #Preview("Empty") {
     @Previewable @State var path = NavigationPath()
     
-    let essay = Essay(topic: Topic.topics.first!)
+    let essay = Essay(topic: Topic.all.first!)
     
     NavigationStack {
         IterationListView(essay: essay, path: $path)

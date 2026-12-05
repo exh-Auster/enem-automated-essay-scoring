@@ -12,12 +12,10 @@ struct TopicRowView: View {
     
     var body: some View {
         VStack(alignment: .leading) {
-            if let source = topic.source {
-                Text(source)
-                    .textScale(.secondary) // TODO: confirm
-                    .fontWeight(.semibold)
-                    .fontWidth(.condensed)
-            }
+            Text(topic.source)
+                .textScale(.secondary) // TODO: confirm
+                .fontWeight(.semibold)
+                .fontWidth(.condensed)
             
             Text(topic.title)
         }
@@ -25,7 +23,7 @@ struct TopicRowView: View {
 }
 
 #Preview("Single row") {
-    let topic = Topic.topics.first!
+    let topic = Topic.all.first!
     
     List {
         TopicRowView(topic: topic)
@@ -33,7 +31,7 @@ struct TopicRowView: View {
 }
 
 #Preview("Multiple rows") {
-    List(Topic.topics) { topic in
+    List(Topic.all) { topic in
         TopicRowView(topic: topic)
     }
 }

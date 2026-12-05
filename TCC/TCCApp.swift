@@ -35,7 +35,7 @@ struct TCCApp: App {
             container = SampleData.shared.modelContainer
             #else
             container = try ModelContainer(
-                for: Schema(versionedSchema: SchemaV2.self),
+                for: Schema(versionedSchema: SchemaV4.self),
                 migrationPlan: MigrationPlan.self
             )
             #endif

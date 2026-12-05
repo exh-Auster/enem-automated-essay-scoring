@@ -32,8 +32,8 @@ nonisolated enum ScoringInput {
     /// The corpus stores the stimulus texts of most prompts (those of 70% of the training essays)
     /// as plain paragraphs separated by newlines, and the rest as a Python list. Either way, it has
     /// body text only: no "TEXTO I" titles and no sources.
-    static func stimulusText(from stimulusTexts: [[String: String]]) -> String {
-        lines(in: stimulusTexts.compactMap { $0["body"] }).joined(separator: "\n")
+    static func stimulusText(from stimulusTexts: [StimulusText]) -> String {
+        lines(in: stimulusTexts.map(\.body)).joined(separator: "\n")
     }
 
     /// The non-empty lines in `texts`, without leading or trailing whitespace.

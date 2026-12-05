@@ -7,7 +7,7 @@
 
 /// Returns fixed scores after a short delay, so previews don't load the Core ML models.
 final class PreviewEssayScorer: EssayScorer {
-    func score(paragraphs: [String], stimulusTexts: [[String: String]]) async throws -> EssayScores {
+    func score(paragraphs: [String], stimulusTexts: [StimulusText]) async throws -> EssayScores {
         try await Task.sleep(for: .seconds(1))
 
         func score(_ label: Int) -> CompetencyScore {
@@ -17,7 +17,7 @@ final class PreviewEssayScorer: EssayScorer {
         return EssayScores(c1: score(4), c2: score(3), c3: score(4), c4: score(3), c5: score(2))
     }
 
-    func tokenDebugInfo(paragraphs: [String], stimulusTexts: [[String: String]]) -> TokenDebugInfo {
+    func tokenDebugInfo(paragraphs: [String], stimulusTexts: [StimulusText]) -> TokenDebugInfo {
         TokenDebugInfo(tokens: [], tokenIDs: [], decoded: ScoringInput.essayText(from: paragraphs), stimulusTokenCount: 0)
     }
 }

@@ -10,15 +10,23 @@ import SwiftData
 
 @Model
 class Essay {
-    var topic: Topic?
+    /// The `id` of the essay's topic.
+    var topicID: String = ""
     var iterations: [EssayIteration]? = []
     var creationDate: Date? = Date.now
     
     var maxIterations = 0
     
     init(topic: Topic, iterations: [EssayIteration] = []) {
-        self.topic = topic
+        self.topicID = topic.id
         self.iterations = iterations
+    }
+}
+
+extension Essay {
+    /// The essay's topic, or `nil` if this version of the app doesn't have it.
+    var topic: Topic? {
+        Topic.withID(topicID)
     }
 }
 
@@ -28,6 +36,6 @@ extension Essay {
 //    }
     
     static var sampleData: [Essay] {
-        (1..<5).map { Essay(topic: Topic.topics[$0]) }
+        (1..<5).map { Essay(topic: Topic.all[$0]) }
     }
 }

@@ -19,9 +19,9 @@ struct CreateEssayView: View {
     @Environment(\.modelContext) var modelContext
     
     private var availableTopics: [Topic] {
-        let usedTopics = essays.map { $0.topic }
+        let usedTopicIDs = Set(essays.map(\.topicID))
         
-        return Topic.topics.filter { !usedTopics.contains($0) }
+        return Topic.all.filter { !usedTopicIDs.contains($0.id) }
     }
     
     var body: some View {

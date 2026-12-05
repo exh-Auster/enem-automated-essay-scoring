@@ -321,7 +321,7 @@ struct SectionHeader: View {
     @Previewable @State var path = NavigationPath()
     
     let iteration = EssayIteration(
-        essay: Essay(topic: Topic.topics.first!),
+        essay: Essay(topic: Topic.all.first!),
         date: .now,
         paragraphs: []
     )

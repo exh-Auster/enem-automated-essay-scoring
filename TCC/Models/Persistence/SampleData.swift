@@ -26,12 +26,7 @@ class SampleData {
     }
     
     private init() {
-        let schema = Schema([
-            Topic.self,
-            Essay.self,
-            EssayIteration.self,
-//            Score.self
-        ])
+        let schema = Schema(versionedSchema: SchemaV4.self)
         
         let modelConfiguration = ModelConfiguration(
             schema: schema,
@@ -50,10 +45,6 @@ class SampleData {
     }
     
     private func insertSampleData() {
-//        for topic in Topic.topics {
-//            context.insert(topic)
-//        }
-        
         for essay in Essay.sampleData {
             essay.iterations?.append(iteration)
             context.insert(essay)
