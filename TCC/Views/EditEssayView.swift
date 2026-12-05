@@ -313,6 +313,7 @@ struct SectionHeader: View {
             }
     }
     .modelContainer(SampleData.shared.modelContainer)
+    .environment(ScoringService.preview)
 }
 
 #Preview("Empty") {
@@ -332,4 +333,5 @@ struct SectionHeader: View {
             }
     }
     .modelContainer(SampleData.shared.modelContainer)
+    .environment(ScoringService.preview)
 }

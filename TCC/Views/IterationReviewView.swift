@@ -5,11 +5,14 @@
 //  Created by Felipe Ribeiro on 13/08/25.
 //
 
+import OSLog
 import SwiftUI
 import TipKit
 
 struct IterationReviewView: View {
     @AppStorage("debugEnabled") var debugEnabled = false
+    
+    @Environment(ScoringService.self) private var scoringService
     
     @Bindable var iteration: EssayIteration
     
@@ -61,20 +64,18 @@ struct IterationReviewView: View {
     }
     
     private func rateEssay() async {
-        ModelLoadingTip.modelsLoading = !EnemEssayClassifierPipelineLoader.isReady
+        ModelLoadingTip.modelsLoading = !scoringService.isReady
         isLoading = true
         
-        while EnemEssayClassifierPipeline.shared == nil {
-            try? await Task.sleep(for: .milliseconds(100))
+        defer { isLoading = false }
+        
+        do {
+            iteration.record(try await scoringService.score(iteration))
+        } catch {
+            Logger.mlPipeline.error("Failed to score iteration: \(error.localizedDescription, privacy: .public)")
+            ModelLoadingTip.modelsLoading = false
+            return
         }
-        
-        guard let pipeline = EnemEssayClassifierPipeline.shared else { return }
-        
-        ((iteration.c1Class, iteration.c1Probs),
-        (iteration.c2Class, iteration.c2Probs),
-        (iteration.c3Class, iteration.c3Probs),
-        (iteration.c4Class, iteration.c4Probs),
-        (iteration.c5Class, iteration.c5Probs)) = await pipeline.rate(iteration)
         
         if ModelLoadingTip.modelsLoading {
             ModelLoadingTip.modelsLoading = false
@@ -84,7 +85,6 @@ struct IterationReviewView: View {
         
         iteration.submissionDate = .now
         isSubmitted = true
-        isLoading = false
     }
 }
 
@@ -96,4 +96,5 @@ struct IterationReviewView: View {
     NavigationStack {
         IterationReviewView(iteration: SampleData.shared.iteration, path: $path)
     }
+    .environment(ScoringService.preview)
 }

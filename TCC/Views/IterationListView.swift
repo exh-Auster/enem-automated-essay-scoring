@@ -137,6 +137,7 @@ struct IterationListView: View {
         IterationListView(essay: essay, path: $path)
             .modelContainer(SampleData.shared.modelContainer)
     }
+    .environment(ScoringService.preview)
 }
 
 #Preview("Empty") {
@@ -148,4 +149,5 @@ struct IterationListView: View {
         IterationListView(essay: essay, path: $path)
             .modelContainer(SampleData.shared.modelContainer)
     }
+    .environment(ScoringService.preview)
 }

@@ -13,6 +13,7 @@ import TipKit
 @main
 struct TCCApp: App {
     @State private var logStore = LogStore()
+    @State private var scoringService = ScoringService { try await CoreMLEssayScorer.load() }
     
     let container: ModelContainer
     
@@ -20,13 +21,12 @@ struct TCCApp: App {
         WindowGroup {
             ContentView()
                 .task {
-                    if !EnemEssayClassifierPipelineLoader.isReady {
-                        await EnemEssayClassifierPipelineLoader.load()
-                    }
+                    await scoringService.load()
                 }
         }
         .modelContainer(container)
         .environment(logStore)
+        .environment(scoringService)
     }
     
     init() {
