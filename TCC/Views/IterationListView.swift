@@ -56,7 +56,9 @@ struct IterationListView: View {
                                     IterationRow(iteration: iteration)
                                 }
                             }
-                            .onDelete(perform: deleteIterations)
+                            .onDelete { offsets in
+                                delete(offsets.map { completed[$0] })
+                            }
                         }
                     }
                 }
@@ -107,9 +109,8 @@ struct IterationListView: View {
         path.append(iteration)
     }
     
-    private func deleteIterations(at indexSet: IndexSet) {
-        for index in indexSet {
-            guard let iteration = essay.iterations?[index] else { return }
+    private func delete(_ iterations: [EssayIteration]) {
+        for iteration in iterations {
             modelContext.delete(iteration)
         }
         
