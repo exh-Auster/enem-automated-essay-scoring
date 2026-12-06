@@ -14,7 +14,8 @@ struct ResultsView: View {
     var isFirstPresentation: Bool = false
     
     @State private var selectedCompetencyIndex = 0
-    @Binding var path: NavigationPath
+    
+    @Environment(Router.self) private var router
     
     var body: some View {
         Group {
@@ -92,7 +93,7 @@ struct ResultsView: View {
             if isFirstPresentation {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Concluir", systemImage: "checkmark") {
-                        path.removeLast(path.count - 1)
+                        router.popToEssay()
                     }
                 }
             }
@@ -101,14 +102,13 @@ struct ResultsView: View {
 }
 
 #Preview {
-    @Previewable @State var path = NavigationPath()
-    
     TabView {
         Tab("Redações", systemImage: "questionmark") {
             NavigationStack {
-                ResultsView(iteration: SampleData.shared.iteration, path: $path)
+                ResultsView(iteration: SampleData.shared.iteration)
             }
         }
     }
     .environment(ScoringService.preview)
+    .environment(Router())
 }

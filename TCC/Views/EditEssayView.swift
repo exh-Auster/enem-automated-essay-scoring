@@ -20,12 +20,11 @@ struct EditEssayView: View {
     
     @State private var isShowingStimulusTextsSheet = false
     
-    @Binding var path: NavigationPath
+    @Environment(Router.self) private var router
     
-    init(iteration: EssayIteration, path: Binding<NavigationPath>) {
+    init(iteration: EssayIteration) {
         self.iteration = iteration
         self._viewModel = State(initialValue: EditEssayViewModel(iteration: iteration))
-        self._path = path
     }
     
     var body: some View {
@@ -97,9 +96,6 @@ struct EditEssayView: View {
         //        .listSectionSeparator(.visible, edges: .all)
         .navigationTitle("Iteração \(iteration.number)")
         .toolbarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $viewModel.isShowingReview) {
-            IterationReviewView(iteration: iteration, path: $path)
-        }
         .safeAreaInset(edge: .top) {
             EssayHeader(
                 title: iteration.essay?.topic?.title ?? "",
@@ -129,7 +125,9 @@ struct EditEssayView: View {
             
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    viewModel.review()
+                    if viewModel.canReview() {
+                        router.show(.review(iteration))
+                    }
                 } label: {
                     Label("Revisar", systemImage: "arrow.right")
                 }
@@ -219,23 +217,22 @@ struct SectionHeader: View {
 
 #Preview("Populated") {
     @Previewable @State var isPresented = true
-    @Previewable @State var path = NavigationPath()
     
     let iteration = SampleData.shared.iteration
     
     NavigationStack {
         Button(isPresented.description) { isPresented.toggle() }
             .navigationDestination(isPresented: $isPresented) {
-                EditEssayView(iteration: iteration, path: $path)
+                EditEssayView(iteration: iteration)
             }
     }
     .modelContainer(SampleData.shared.modelContainer)
     .environment(ScoringService.preview)
+    .environment(Router())
 }
 
 #Preview("Empty") {
     @Previewable @State var isPresented = true
-    @Previewable @State var path = NavigationPath()
     
     let iteration = EssayIteration(
         essay: Essay(topic: Topic.all.first!),
@@ -246,9 +243,10 @@ struct SectionHeader: View {
     NavigationStack {
         Button(isPresented.description) { isPresented.toggle() }
             .navigationDestination(isPresented: $isPresented) {
-                EditEssayView(iteration: iteration, path: $path)
+                EditEssayView(iteration: iteration)
             }
     }
     .modelContainer(SampleData.shared.modelContainer)
     .environment(ScoringService.preview)
+    .environment(Router())
 }

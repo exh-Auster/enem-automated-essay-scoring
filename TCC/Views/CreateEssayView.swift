@@ -11,9 +11,7 @@ import SwiftData
 struct CreateEssayView: View {
     @Query var essays: [Essay]
     
-    @State private var newEssay: Essay?
-    
-    @Binding var path: NavigationPath
+    @Environment(Router.self) private var router
     
     @Environment(\.dismiss) var dismiss
     @Environment(\.modelContext) var modelContext
@@ -51,8 +49,6 @@ struct CreateEssayView: View {
         }
         .navigationTitle("Nova redação")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $newEssay) { Text($0.topic?.title ?? "")
-        }
         .toolbar {
             Button(role: .cancel) {
                 dismiss()
@@ -66,7 +62,7 @@ struct CreateEssayView: View {
         modelContext.insert(newEssay)
         try? modelContext.save()
         
-        path.append(newEssay)
+        router.show(.essay(newEssay))
     }
 }
 
@@ -74,8 +70,9 @@ struct CreateEssayView: View {
     Text("CreateEssayView preview")
         .sheet(isPresented: .constant(true)) {
             NavigationStack {
-                CreateEssayView(path: .constant(NavigationPath()))
+                CreateEssayView()
                     .modelContainer(SampleData.shared.modelContainer)
+                    .environment(Router())
             }
         }
 }

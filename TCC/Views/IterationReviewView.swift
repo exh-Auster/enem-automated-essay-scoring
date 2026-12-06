@@ -17,10 +17,9 @@ struct IterationReviewView: View {
     @Bindable var iteration: EssayIteration
     
     @State private var isLoading = false
-    @State private var isSubmitted = false
     @State private var scoringErrorMessage: String?
     
-    @Binding var path: NavigationPath
+    @Environment(Router.self) private var router
     
     let modelLoadingTip = ModelLoadingTip()
     
@@ -54,9 +53,6 @@ struct IterationReviewView: View {
                     }
                 }
             }
-        }
-        .navigationDestination(isPresented: $isSubmitted) {
-            ResultsView(iteration: iteration, isFirstPresentation: true, path: $path)
         }
         .alert("Não foi possível avaliar a redação", item: $scoringErrorMessage) { _ in
             Button("Tentar novamente", action: submit)
@@ -96,17 +92,16 @@ struct IterationReviewView: View {
         }
         
         iteration.submissionDate = .now
-        isSubmitted = true
+        router.show(.submittedResults(iteration))
     }
 }
 
 // MARK: - Previews
 
 #Preview {
-    @Previewable @State var path = NavigationPath()
-    
     NavigationStack {
-        IterationReviewView(iteration: SampleData.shared.iteration, path: $path)
+        IterationReviewView(iteration: SampleData.shared.iteration)
     }
     .environment(ScoringService.preview)
+    .environment(Router())
 }

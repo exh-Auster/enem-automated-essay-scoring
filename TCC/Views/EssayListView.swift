@@ -17,8 +17,6 @@ struct EssayListView: View {
     
     @State private var selectedEssay: Essay?
     
-    @Binding var path: NavigationPath
-    
     var body: some View {
         Group {
             if essays.isEmpty {
@@ -37,7 +35,7 @@ struct EssayListView: View {
             } else {
                 List {
                     ForEach(essays) { essay in
-                        NavigationLink(value: essay) {
+                        NavigationLink(value: Route.essay(essay)) {
                             if let topic = essay.topic {
                                 TopicRowView(topic: topic)
                             } else {
@@ -74,10 +72,9 @@ struct EssayListView: View {
             }
         }
         .navigationTitle("Redações")
-        .navigationDestination(for: Essay.self, destination: { IterationListView(essay: $0, path: $path) })
         .sheet(isPresented: $showingCreateEssaySheet) {
             NavigationStack {
-                CreateEssayView(path: $path)
+                CreateEssayView()
             }
         }
     }
@@ -93,12 +90,11 @@ struct EssayListView: View {
 }
 
 #Preview {
-    @Previewable @State var path = NavigationPath()
-    
     NavigationStack {
-        EssayListView(path: $path)
+        EssayListView()
             .modelContainer(SampleData.shared.modelContainer)
     }
     .modelContainer(SampleData.shared.modelContainer)
     .environment(ScoringService.preview)
+    .environment(Router())
 }

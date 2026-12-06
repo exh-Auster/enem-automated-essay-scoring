@@ -12,7 +12,7 @@ struct IterationListView: View {
     @Environment(\.modelContext) var modelContext
     @Bindable var essay: Essay
     
-    @Binding var path: NavigationPath
+    @Environment(Router.self) private var router
     
     @State private var isShowingStimulusTextsSheet = false
     
@@ -42,7 +42,7 @@ struct IterationListView: View {
                     if !inProgress.isEmpty {
                         Section("Em progresso") {
                             ForEach(inProgress) { iteration in
-                                NavigationLink(value: iteration) {
+                                NavigationLink(value: Route.iteration(iteration)) {
                                     IterationRow(iteration: iteration)
                                 }
                             }
@@ -52,7 +52,7 @@ struct IterationListView: View {
                     if !completed.isEmpty {
                         Section("Avaliadas") {
                             ForEach(completed) { iteration in
-                                NavigationLink(value: iteration) {
+                                NavigationLink(value: Route.iteration(iteration)) {
                                     IterationRow(iteration: iteration)
                                 }
                             }
@@ -69,13 +69,6 @@ struct IterationListView: View {
         .safeAreaInset(edge: .top) {
             EssayHeader(title: essay.topic?.title ?? "")
         }
-        .navigationDestination(for: EssayIteration.self, destination: { iteration in
-            if iteration.isCompleted {
-                ResultsView(iteration: iteration, path: $path)
-            } else {
-                EditEssayView(iteration: iteration, path: $path)
-            }
-        })
         .toolbar {
             ToolbarItem {
                 Button {
@@ -106,7 +99,7 @@ struct IterationListView: View {
         
         try? modelContext.save()
         
-        path.append(iteration)
+        router.show(.iteration(iteration))
     }
     
     private func delete(_ iterations: [EssayIteration]) {
@@ -119,7 +112,6 @@ struct IterationListView: View {
 }
 
 #Preview("Populated") {
-    @Previewable @State var path = NavigationPath()
     // TODO: fix preview data
     
     let iterations = (0..<15).map { index in
@@ -135,20 +127,20 @@ struct IterationListView: View {
     )
     
     NavigationStack {
-        IterationListView(essay: essay, path: $path)
+        IterationListView(essay: essay)
             .modelContainer(SampleData.shared.modelContainer)
     }
     .environment(ScoringService.preview)
+    .environment(Router())
 }
 
 #Preview("Empty") {
-    @Previewable @State var path = NavigationPath()
-    
     let essay = Essay(topic: Topic.all.first!)
     
     NavigationStack {
-        IterationListView(essay: essay, path: $path)
+        IterationListView(essay: essay)
             .modelContainer(SampleData.shared.modelContainer)
     }
     .environment(ScoringService.preview)
+    .environment(Router())
 }
