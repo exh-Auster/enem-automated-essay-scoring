@@ -79,13 +79,7 @@ extension EssayIteration {
         competencyScores = [scores.c1, scores.c2, scores.c3, scores.c4, scores.c5]
     }
     
-    func wordCount(ofParagraphAt index: Int) -> Int? {
-        guard index < paragraphs.count else { return nil }
-        
-        return Self.wordCount(of: paragraphs[index])
-    }
-    
-    private static func wordCount(of text: String) -> Int {
+    static func wordCount(of text: String) -> Int {
         text
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }

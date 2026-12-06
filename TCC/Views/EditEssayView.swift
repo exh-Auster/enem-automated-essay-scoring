@@ -5,7 +5,6 @@
 //  Created by Felipe Ribeiro on 27/07/25.
 //
 
-import OSLog
 import SwiftData
 import SwiftUI
 import TipKit
@@ -17,16 +16,7 @@ struct EditEssayView: View {
     @Bindable var iteration: EssayIteration
     @Environment(\.modelContext) var modelContext
     
-    @State private var expandedStates: [Bool]
-    
-    @State private var isShowingMinLengthAlert = false
-    @State private var isShowingIncorrectLanguageAlert = false
-    
-    @State private var isShowingReviewScreen = false
-  
-    @State private var importedText: String = ""
-    @State private var isShowingFileImporter = false
-    @State private var isShowingImportConfirmationSheet = false
+    @State private var viewModel: EditEssayViewModel
     
     @State private var isShowingStimulusTextsSheet = false
     
@@ -34,9 +24,7 @@ struct EditEssayView: View {
     
     init(iteration: EssayIteration, path: Binding<NavigationPath>) {
         self.iteration = iteration
-        
-        // TODO: fix fixed initial count value
-        self.expandedStates = Array(repeating: true, count: 1000)
+        self._viewModel = State(initialValue: EditEssayViewModel(iteration: iteration))
         self._path = path
     }
     
@@ -48,27 +36,25 @@ struct EditEssayView: View {
                 } description: {
                     Text("A estrutura sugerida para a redação do ENEM é de quatro parágrafos: um de introdução, dois de desenvolvimento e um de conclusão. Você pode adicionar ou remover parágrafos a qualquer momento.")
                 } actions: {
-                    // TODO: extract & fix logic
-                    Button("Adicionar um parágrafo", systemImage: "1.circle") { addParagraph(at: 0) }
+                    Button("Adicionar um parágrafo", systemImage: "1.circle") { viewModel.addParagraphs(at: 0) }
                         .buttonStyle(.glass)
                     
-                    Button("Adicionar quatro parágrafos", systemImage: "4.circle") { for _ in 1...4 { addParagraph(at: 0) } }
+                    Button("Adicionar quatro parágrafos", systemImage: "4.circle") { viewModel.addParagraphs(count: 4, at: 0) }
                         .buttonStyle(.glassProminent)
                     
                     Menu("Importar...", systemImage: "plus") {
                         Button {
-                            isShowingFileImporter = true
+                            viewModel.isShowingFileImporter = true
                         } label: {
                             Label("Importar de Arquivos", systemImage: "folder")
                         }
                         
-                        PasteButton(payloadType: String.self) { fullText in
-                            importedText = fullText[0]
-                            isShowingImportConfirmationSheet = true
+                        PasteButton(payloadType: String.self) { strings in
+                            viewModel.importPastedText(strings)
                         }
                         
                         Button {
-                            importPreviousIteration()
+                            viewModel.importPreviousIteration()
                         } label: {
                             Label("Importar iteração anterior", systemImage: "arrow.counterclockwise")
                         }
@@ -80,33 +66,29 @@ struct EditEssayView: View {
 //                .buttonSizing(.flexible)
             } else {
                 Form {
-                    //            Button("Adicionar parágrafo", systemImage: "plus") {
-                    //                addParagraph(at: 0)
-                    //            }
-                    
-                    ForEach($iteration.paragraphs.enumerated(), id: \.offset) { i, $paragraph in
-                        Section(isExpanded: $expandedStates[i]) {
-                            TextField("", text: $paragraph, axis: .vertical)
+                    ForEach($viewModel.paragraphs) { $paragraph in
+                        Section(isExpanded: $paragraph.isExpanded) {
+                            TextField("", text: $paragraph.text, axis: .vertical)
                                 .lineLimit(7...)
                                 .contextMenu {
                                     Button("Apagar parágrafo", systemImage: "trash", role: .destructive) {
-                                        removeParagraphs(at: IndexSet(integer: i))
+                                        viewModel.removeParagraph(paragraph.id)
                                     }
                                 }
                             
                             Button("Adicionar parágrafo", systemImage: "plus") {
-                                addParagraph(at: i + 1)
+                                viewModel.addParagraph(after: paragraph.id)
                             }
                         } header: {
-                            let paragraphWordCount = iteration.wordCount(ofParagraphAt: i) ?? 0
+                            let wordCount = paragraph.wordCount
                             
                             // TODO: use string catalogs for pluralization
-                            SectionHeader(title: "Parágrafo \(i + 1) (\(paragraphWordCount) \(paragraphWordCount != 1 ? "palavras" : "palavra"))",
-                                isExpanded: $expandedStates[i]
+                            SectionHeader(title: "Parágrafo \(paragraph.number) (\(wordCount) \(wordCount != 1 ? "palavras" : "palavra"))",
+                                isExpanded: $paragraph.isExpanded
                             )
                         }
                     }
-                    .onDelete(perform: removeParagraphs)
+                    .onDelete(perform: viewModel.removeParagraphs)
                 }
             }
         }
@@ -115,7 +97,7 @@ struct EditEssayView: View {
         //        .listSectionSeparator(.visible, edges: .all)
         .navigationTitle("Iteração \(iteration.number)")
         .toolbarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $isShowingReviewScreen) {
+        .navigationDestination(isPresented: $viewModel.isShowingReview) {
             IterationReviewView(iteration: iteration, path: $path)
         }
         .safeAreaInset(edge: .top) {
@@ -147,13 +129,7 @@ struct EditEssayView: View {
             
             ToolbarItem(placement: .confirmationAction) {
                 Button {
-                    if iteration.hasShortParagraphs {
-                        isShowingMinLengthAlert = true
-                    } else if !iteration.isInPortuguese {
-                        isShowingIncorrectLanguageAlert = true
-                    } else {
-                        isShowingReviewScreen = true
-                    }
+                    viewModel.review()
                 } label: {
                     Label("Revisar", systemImage: "arrow.right")
                 }
@@ -161,84 +137,46 @@ struct EditEssayView: View {
                 .disabled(iteration.paragraphs.isEmpty)
             }
         }
-        .alert("Texto Muito Curto", isPresented: $isShowingMinLengthAlert) {
+        .alert(
+            reviewProblemTitle,
+            isPresented: $viewModel.isShowingReviewProblem,
+            presenting: viewModel.reviewProblem
+        ) { _ in
             
-        } message: {
-            Text("Os parágrafos da redação devem ter, no mínimo, \(EssayIteration.minimumWordsPerParagraph) palavras cada. Verifique o texto e tente novamente.")
-        }
-        .alert("Idioma Não Reconhecido", isPresented: $isShowingIncorrectLanguageAlert) {
-            
-        } message: {
-            Text("A redação deve ser escrita em Português. Verifique o texto e tente novamente.")
-        }
-        .sensoryFeedback(.error, trigger: isShowingMinLengthAlert) { $1 }
-        .sensoryFeedback(.error, trigger: isShowingIncorrectLanguageAlert) { $1 }
-        .fileImporter(isPresented: $isShowingFileImporter, allowedContentTypes: [.plainText]) { result in
-            switch result {
-            case .success(let fileUrl):
-                do {
-                    try importedText = decodeTextFile(from: fileUrl)
-                    isShowingImportConfirmationSheet = true
-                } catch {
-                    Logger.fileImporter.error("Failed to import file: \(error.localizedDescription, privacy: .private(mask: .hash))")
-                }
-            case .failure(let error):
-                Logger.fileImporter.error("Failed to import file: \(error.localizedDescription, privacy: .private(mask: .hash))")
+        } message: { problem in
+            switch problem {
+            case .shortParagraphs:
+                Text("Os parágrafos da redação devem ter, no mínimo, \(EssayIteration.minimumWordsPerParagraph) palavras cada. Verifique o texto e tente novamente.")
+            case .notPortuguese:
+                Text("A redação deve ser escrita em Português. Verifique o texto e tente novamente.")
             }
         }
-        .sheet(isPresented: $isShowingImportConfirmationSheet) {
-            applyImportedText()
+        .sensoryFeedback(.error, trigger: viewModel.isShowingReviewProblem) { $1 }
+        .fileImporter(isPresented: $viewModel.isShowingFileImporter, allowedContentTypes: [.plainText]) { result in
+            viewModel.importFile(result)
+        }
+        .sheet(isPresented: $viewModel.isShowingImportConfirmation) {
+            viewModel.applyImportedText()
         } content: {
-            ImportConfirmationView(iteration: iteration, importedText: $importedText)
+            ImportConfirmationView(iteration: iteration, importedText: $viewModel.importedText)
         }
         .sheet(isPresented: $isShowingStimulusTextsSheet) {
             StimulusTextsView(stimulusTexts: iteration.essay?.topic?.stimulusTexts ?? [])
+        }
+        .onChange(of: iteration.paragraphs.count) {
+            viewModel.syncRows()
         }
         .onAppear {
             PendingScoreTip.hasSeenIteration.sendDonation()
         }
     }
     
-    private func addParagraph(at index: Int) {
-        withAnimation {
-            iteration.paragraphs.insert("", at: index)
-            expandedStates.insert(true, at: index)
+    private var reviewProblemTitle: Text {
+        switch viewModel.reviewProblem {
+        case .shortParagraphs: Text("Texto Muito Curto")
+        case .notPortuguese: Text("Idioma Não Reconhecido")
+        case nil: Text(verbatim: "")
         }
-    }
-    
-    private func removeParagraphs(at indexSet: IndexSet) {
-        withAnimation {
-            iteration.paragraphs.remove(atOffsets: indexSet)
-            expandedStates.remove(atOffsets: indexSet)
-        }
-    }
-    
-    private func decodeTextFile(from fileURL: URL) throws -> String {
-        let didStartAccessing = fileURL.startAccessingSecurityScopedResource()
-        
-        defer {
-            if didStartAccessing {
-                fileURL.stopAccessingSecurityScopedResource()
-            }
-        }
-        
-        return try String(contentsOf: fileURL, encoding: .utf8)
-    }
-    
-    private func applyImportedText() {
-        guard !importedText.isEmpty else { return }
-        
-        withAnimation {
-            iteration.fullText = importedText
-        }
-            
-        importedText = ""
-    }
-    
-    private func importPreviousIteration() {
-        guard let previousIteration = iteration.previousIteration else { return }
-        
-        iteration.paragraphs = previousIteration.paragraphs
     }
 }
 
