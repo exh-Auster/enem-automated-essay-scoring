@@ -12,14 +12,14 @@ import SwiftData
 struct ContentView: View {
     @AppStorage("needsOnboarding") var needsOnboarding = true
     
-    @State private var path = NavigationPath()
-    @State private var selectedTab: NavigationOption = .essays
+    @State private var router = Router()
     
     var body: some View {
-        TabView(selection: $selectedTab) {
+        TabView(selection: $router.selectedTab) {
             Tab("Redações", systemImage: "book.pages", value: .essays) {
-                NavigationStack(path: $path) {
-                    EssayListView(path: $path)
+                NavigationStack(path: $router.path) {
+                    EssayListView()
+                        .navigationDestination(for: Route.self) { $0.destination }
                 }
             }
             
@@ -31,8 +31,9 @@ struct ContentView: View {
             OnboardingView()
         }
         .onAppIntentExecution(NavigateIntent.self) { intent in
-            selectedTab = intent.navigationOption
+            router.selectedTab = intent.navigationOption
         }
+        .environment(router)
     }
 }
 

@@ -2,6 +2,8 @@
 //  EditEssayViewModel.swift
 //  TCC
 //
+//  Created by Felipe Ribeiro on 04/12/26.
+//
 
 import Foundation
 import OSLog
@@ -40,7 +42,6 @@ final class EditEssayViewModel {
     /// The problem found by the last `review()`, kept while its alert dismisses.
     var reviewProblem: ReviewProblem?
     var isShowingReviewProblem = false
-    var isShowingReview = false
 
     var importedText = ""
     var isShowingFileImporter = false
@@ -109,19 +110,19 @@ final class EditEssayViewModel {
 
     // MARK: Review
 
-    /// Opens the review screen, or shows the problem that keeps the iteration
-    /// from being reviewed.
-    func review() {
+    /// Whether the iteration can be reviewed. If it can't, shows the problem
+    /// that keeps it from being reviewed.
+    func canReview() -> Bool {
         if iteration.hasShortParagraphs {
             reviewProblem = .shortParagraphs
         } else if !iteration.isInPortuguese {
             reviewProblem = .notPortuguese
         } else {
-            isShowingReview = true
-            return
+            return true
         }
         
         isShowingReviewProblem = true
+        return false
     }
 
     // MARK: Importing
