@@ -34,7 +34,10 @@ struct TCCApp: App {
             #if DEBUG
             container = SampleData.shared.modelContainer
             #else
-            container = try ModelContainer(for: Topic.self, Essay.self, EssayIteration.self)
+            container = try ModelContainer(
+                for: Schema(versionedSchema: SchemaV4.self),
+                migrationPlan: MigrationPlan.self
+            )
             #endif
         } catch {
             fatalError("Error creating ModelContainer: \(error.localizedDescription).")

@@ -10,7 +10,8 @@ import Foundation
 enum ScoringError: LocalizedError, Equatable {
     case missingResource(String)
 
-    /// The essay has no topic, for example because CloudKit synced the essay before its topic.
+    /// The iteration's topic isn't available, because CloudKit synced the iteration before its essay
+    /// or the essay's topic is from a newer version of the app.
     case missingTopic
 
     var errorDescription: String? {
@@ -18,7 +19,7 @@ enum ScoringError: LocalizedError, Equatable {
         case .missingResource(let name):
             "Arquivo \(name) não encontrado no app."
         case .missingTopic:
-            "O tema desta redação ainda não foi sincronizado. Aguarde alguns instantes e tente novamente."
+            "O tema desta redação não foi encontrado. Aguarde a sincronização com o iCloud ou atualize o app e tente novamente."
         }
     }
 }

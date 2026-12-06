@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct StimulusTextsView: View {
-    let stimulusTexts: [[String: String]]
+    let stimulusTexts: [StimulusText]
     
     @Environment(\.dismiss) var dismiss
     
@@ -17,16 +17,15 @@ struct StimulusTextsView: View {
             List {
                 ForEach(stimulusTexts, id: \.self) { stimulusText in
                     Section {
-                        let body = stimulusText["body", default: ""]
-                        Text(body)
-                            .fontDesign(body.contains("|-") ? .monospaced : .serif)
+                        Text(stimulusText.body)
+                            .fontDesign(stimulusText.body.contains("|-") ? .monospaced : .serif)
                     } header: {
-                        Text(stimulusText["title", default: ""])
+                        Text(stimulusText.title)
                     } footer: {
-                        Text(stimulusText["source", default: ""])
+                        Text(stimulusText.source)
                     }
                     .sectionIndexLabel({
-                        let title = stimulusText["title", default: ""]
+                        let title = stimulusText.title
                         if let match = title.range(of: #"TEXTO\s+([IVXLCDM]+)"#, options: .regularExpression) {
                             return String(title[match])
                                 .replacingOccurrences(of: "TEXTO ", with: "")
@@ -52,6 +51,6 @@ struct StimulusTextsView: View {
 #Preview {
     Text("StimulusTextsView preview")
         .sheet(isPresented: .constant(true)) {
-            StimulusTextsView(stimulusTexts: Topic.topics.first!.stimulusTexts)
+            StimulusTextsView(stimulusTexts: Topic.all.first!.stimulusTexts)
         }
 }

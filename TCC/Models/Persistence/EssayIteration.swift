@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import NaturalLanguage
 import SwiftData
 
 @Model
@@ -15,27 +16,12 @@ class EssayIteration {
     var submissionDate: Date?
     var paragraphs: [String] = []
     
-    var numericID: Int = 0
+    /// The results for competencies 1 to 5, or empty until the iteration is scored.
+    var competencyScores: [CompetencyScore] = []
     
-    var c1Class: Int?
-    var c1Probs: [Double]?
-    
-    var c2Class: Int?
-    var c2Probs: [Double]?
-    
-    var c3Class: Int?
-    var c3Probs: [Double]?
-    
-    var c4Class: Int?
-    var c4Probs: [Double]?
-    
-    var c5Class: Int?
-    var c5Probs: [Double]?
-    
+    /// The points for competencies 1 to 5, or `nil` until the iteration is scored.
     var scores: [Int]? {
-        guard let c1Class, let c2Class, let c3Class, let c4Class, let c5Class else { return nil }
-        
-        return [c1Class, c2Class, c3Class, c4Class, c5Class].map { $0 * 40 }
+        competencyScores.isEmpty ? nil : competencyScores.map(\.points)
     }
     
     var totalScore: Int? {
@@ -48,13 +34,6 @@ class EssayIteration {
         self.essay = essay
         self.creationDate = date
         self.paragraphs = paragraphs
-        
-        if let essay {
-            numericID = essay.maxIterations
-            essay.maxIterations += 1
-        } else {
-            numericID = 0
-        }
     }
 }
 
@@ -74,36 +53,70 @@ extension EssayIteration {
     }
     
     var wordCount: Int {
-        fullText
-            .components(separatedBy: .whitespacesAndNewlines)
-            .filter { !$0.isEmpty }
-            .count
+        Self.wordCount(of: fullText)
     }
     
     var paragraphCount: Int {
         paragraphs.count
     }
     
-    /// Stores the scorer's results for all five competencies.
-    func record(_ scores: EssayScores) {
-        (c1Class, c1Probs) = (scores.c1.label, scores.c1.probabilities)
-        (c2Class, c2Probs) = (scores.c2.label, scores.c2.probabilities)
-        (c3Class, c3Probs) = (scores.c3.label, scores.c3.probabilities)
-        (c4Class, c4Probs) = (scores.c4.label, scores.c4.probabilities)
-        (c5Class, c5Probs) = (scores.c5.label, scores.c5.probabilities)
+    /// The iteration's position among its essay's iterations by creation date, starting at 1.
+    ///
+    /// Unlike a stored number, it's the same on every device, whichever device created each iteration.
+    var number: Int {
+        (essay?.iterations ?? []).filter { $0.creationDate < creationDate }.count + 1
     }
     
-    func getWordCountForParagraph(at index: Int) -> Int? {
+    /// The iteration created before this one, if any.
+    var previousIteration: EssayIteration? {
+        (essay?.iterations ?? [])
+            .filter { $0.creationDate < creationDate }
+            .max { $0.creationDate < $1.creationDate }
+    }
+    
+    /// Stores the scorer's results for all five competencies.
+    func record(_ scores: EssayScores) {
+        competencyScores = [scores.c1, scores.c2, scores.c3, scores.c4, scores.c5]
+    }
+    
+    func wordCount(ofParagraphAt index: Int) -> Int? {
         guard index < paragraphs.count else { return nil }
         
-        return paragraphs[index].components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.count
+        return Self.wordCount(of: paragraphs[index])
+    }
+    
+    private static func wordCount(of text: String) -> Int {
+        text
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .count
+    }
+}
+
+// MARK: - Submission rules
+
+extension EssayIteration {
+    /// The fewest words a paragraph can have when the iteration is submitted.
+    static let minimumWordsPerParagraph = 50 // TODO: confirm
+    
+    /// Whether any paragraph has fewer than `minimumWordsPerParagraph` words.
+    var hasShortParagraphs: Bool {
+        paragraphs.contains { Self.wordCount(of: $0) < Self.minimumWordsPerParagraph }
+    }
+    
+    /// Whether the text's dominant language is Portuguese, the language the models were trained on.
+    var isInPortuguese: Bool {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(fullText)
+        
+        return recognizer.dominantLanguage == .portuguese
     }
 }
 
 extension EssayIteration {
     static var sampleData = [
         EssayIteration(
-            essay: Essay(topic: Topic.topics.first!),
+            essay: Essay(topic: Topic.all.first!),
             date: Date.now,
             paragraphs: [
                 "Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo.",

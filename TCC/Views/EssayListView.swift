@@ -38,8 +38,12 @@ struct EssayListView: View {
                 List {
                     ForEach(essays) { essay in
                         NavigationLink(value: essay) {
-                            // TODO: remove force unwrapping
-                            TopicRowView(topic: essay.topic!)
+                            if let topic = essay.topic {
+                                TopicRowView(topic: topic)
+                            } else {
+                                Text("Tema indisponível nesta versão do app")
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         .badge(essay.iterations?.count ?? 0)
                     }

@@ -93,7 +93,7 @@ final class CoreMLEssayScorer: EssayScorer {
 
     // MARK: Scoring
 
-    func score(paragraphs: [String], stimulusTexts: [[String: String]]) async throws -> EssayScores {
+    func score(paragraphs: [String], stimulusTexts: [StimulusText]) async throws -> EssayScores {
         let stimulus = try encode(ScoringInput.stimulusText(from: stimulusTexts))
         let essay = try encode(ScoringInput.essayText(from: paragraphs))
 
@@ -106,7 +106,7 @@ final class CoreMLEssayScorer: EssayScorer {
         return try await EssayScores(c1: c1, c2: c2, c3: c3, c4: c4, c5: c5)
     }
 
-    func tokenDebugInfo(paragraphs: [String], stimulusTexts: [[String: String]]) -> TokenDebugInfo {
+    func tokenDebugInfo(paragraphs: [String], stimulusTexts: [StimulusText]) -> TokenDebugInfo {
         let essayText = ScoringInput.essayText(from: paragraphs)
         let stimulusText = ScoringInput.stimulusText(from: stimulusTexts)
         let tokenIDs = tokenizer.encode(text: essayText)

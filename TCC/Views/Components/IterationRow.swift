@@ -31,7 +31,7 @@ struct IterationRow: View {
                     .fontWeight(.light)
                     .foregroundStyle(.secondary)
                 
-                Text("Iteração \(iteration.numericID + 1)")
+                Text("Iteração \(iteration.number)")
             }
             
             Spacer()
@@ -46,7 +46,7 @@ struct IterationRow: View {
 
 #Preview {
     let iteration = EssayIteration(
-        essay: Essay(topic: Topic.topics.first!),
+        essay: Essay(topic: Topic.all.first!),
         date: .now,
         paragraphs: ["IterationRow test"],
     )
@@ -62,6 +62,6 @@ struct IterationRow: View {
             }
         }
         .navigationTitle("Iterations")
-        .navigationSubtitle(Topic.topics.first!.title)
+        .navigationSubtitle(Topic.all.first!.title)
     }
 }
