@@ -6,7 +6,7 @@
 //
 
 /// Results for all five competencies.
-struct EssayScores: Equatable {
+nonisolated struct EssayScores: Equatable, Sendable {
     let c1: CompetencyScore
     let c2: CompetencyScore
     let c3: CompetencyScore

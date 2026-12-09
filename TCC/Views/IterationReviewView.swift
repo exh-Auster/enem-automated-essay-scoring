@@ -52,6 +52,7 @@ struct IterationReviewView: View {
                         Label("Enviar", systemImage: "arrow.up")
                     }
                 }
+                .disabled(isLoading)
             }
         }
         .alert("Não foi possível avaliar a redação", item: $scoringErrorMessage) { _ in

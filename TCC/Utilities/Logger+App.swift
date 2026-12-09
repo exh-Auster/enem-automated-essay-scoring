@@ -7,8 +7,8 @@
 
 import OSLog
 
-extension Logger {
-    private static var subsystem = Bundle.main.bundleIdentifier!
+nonisolated extension Logger {
+    private static let subsystem = Bundle.main.bundleIdentifier!
     
     static let fileImporter = Logger(subsystem: subsystem, category: "fileImporter")
     
