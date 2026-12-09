@@ -11,8 +11,9 @@ import OSLog
 import Tokenizers
 
 /// Scores essays with the BERTimbau tokenizer and the five Core ML competency classifiers.
-final class CoreMLEssayScorer: EssayScorer {
-    private struct EncodedText {
+nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
+    /// The arrays are never mutated after encoding, so they can be shared with the concurrent predictions.
+    private struct EncodedText: @unchecked Sendable {
         let inputIDs: MLMultiArray
         let attentionMask: MLMultiArray
     }
@@ -93,10 +94,18 @@ final class CoreMLEssayScorer: EssayScorer {
 
     // MARK: Scoring
 
+    @concurrent
     func score(paragraphs: [String], stimulusTexts: [StimulusText]) async throws -> EssayScores {
         let stimulus = try encode(ScoringInput.stimulusText(from: stimulusTexts))
         let essay = try encode(ScoringInput.essayText(from: paragraphs))
 
+        return try await predictScores(stimulus: stimulus, essay: essay)
+    }
+
+    // The generated Core ML input and output classes are main actor-isolated, so predictions start from the main
+    // actor. The model runs off it while the predictions are awaited.
+    @MainActor
+    private func predictScores(stimulus: EncodedText, essay: EncodedText) async throws -> EssayScores {
         async let c1 = predict(using: c1Classifier, stimulus: stimulus, essay: essay)
         async let c2 = predict(using: c2Classifier, stimulus: stimulus, essay: essay)
         async let c3 = predict(using: c3Classifier, stimulus: stimulus, essay: essay)
@@ -134,6 +143,7 @@ final class CoreMLEssayScorer: EssayScorer {
         )
     }
 
+    @MainActor
     private func predict<Model: EnemEssayCompetencyClassifier>(
         using model: Model,
         stimulus: EncodedText,
