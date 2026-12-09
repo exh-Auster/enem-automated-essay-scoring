@@ -1,0 +1,198 @@
+//
+//  CompetencyModelStore.swift
+//  TCC
+//
+//  Created by Felipe Ribeiro on 09/12/26.
+//
+
+import BackgroundAssets
+import CoreML
+import CryptoKit
+import Foundation
+import OSLog
+import System
+
+/// Downloads the competency models through Background Assets and compiles them on the device.
+///
+/// The models ship in the Apple-hosted asset pack `enem-aes-models` as `.mlpackage` folders, not in the app bundle.
+@Observable
+final class CompetencyModelStore {
+    enum Phase: Equatable {
+        /// Not checked yet.
+        case unknown
+        case notDownloaded
+        case downloading(fractionCompleted: Double)
+        case compiling
+        case ready
+    }
+
+    nonisolated static let assetPackID = "enem-aes-models"
+
+    /// The model names, in competency order. Each is a `<name>.mlpackage` folder at the root of the asset pack.
+    nonisolated static let modelNames = (1...5).map { "EnemEssayC\($0)Classifier" }
+
+    nonisolated private static let compiledModelsDirectory = URL.cachesDirectory
+        .appending(path: "CompetencyModels", directoryHint: .isDirectory)
+
+    private(set) var phase: Phase
+
+    init(phase: Phase = .unknown) {
+        self.phase = phase
+    }
+
+    /// Checks whether the asset pack is on the device, without downloading it.
+    func refresh() async {
+        guard phase == .unknown || phase == .notDownloaded || phase == .ready else { return }
+
+        phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
+    }
+
+    /// Downloads the asset pack if it isn't on the device, compiles any models that aren't compiled yet,
+    /// and returns the compiled models' URLs in competency order.
+    ///
+    /// Throws `ScoringError.modelsUnavailable` if the asset pack can't be downloaded, for example offline.
+    func compiledModelURLs() async throws -> [URL] {
+        let manager = AssetPackManager.shared
+
+        do {
+            let assetPack = try await manager.assetPack(withID: Self.assetPackID)
+
+            if await !Self.isAvailableLocally() {
+                phase = .downloading(fractionCompleted: 0)
+
+                let progressTask = Task { await trackDownloadProgress() }
+                defer { progressTask.cancel() }
+
+                try await manager.ensureLocalAvailability(of: assetPack)
+            }
+        } catch {
+            Logger.mlPipeline.error("Failed to download the models: \(error.localizedDescription, privacy: .public)")
+            phase = .notDownloaded
+            throw ScoringError.modelsUnavailable
+        }
+
+        let versionDirectory = Self.compiledModelsDirectory.appending(path: try Self.localVersionKey(), directoryHint: .isDirectory)
+
+        var urls: [URL] = []
+
+        for name in Self.modelNames {
+            let compiledURL = versionDirectory.appending(path: "\(name).mlmodelc", directoryHint: .isDirectory)
+
+            if !FileManager.default.fileExists(atPath: compiledURL.path(percentEncoded: false)) {
+                phase = .compiling
+
+                let sourceURL = try Self.packageURL(named: name)
+
+                try await Self.compileModel(at: sourceURL, to: compiledURL, name: name)
+            }
+
+            urls.append(compiledURL)
+        }
+
+        Self.removeCompiledModels(except: versionDirectory)
+        phase = .ready
+
+        return urls
+    }
+
+    /// Removes the asset pack and the compiled models. Scoring downloads them again when it needs them.
+    ///
+    /// Unload the scorer first, so no model is in use.
+    func remove() async throws {
+        try await AssetPackManager.shared.remove(assetPackWithID: Self.assetPackID)
+        try? FileManager.default.removeItem(at: Self.compiledModelsDirectory)
+
+        phase = .notDownloaded
+    }
+
+    private func trackDownloadProgress() async {
+        for await update in AssetPackManager.shared.statusUpdates(forAssetPackWithID: Self.assetPackID) {
+            switch update {
+            case .downloading(_, let progress):
+                phase = .downloading(fractionCompleted: progress.fractionCompleted)
+            case .finished, .failed:
+                return
+            default:
+                break
+            }
+        }
+    }
+
+    /// Whether the asset pack is on the device.
+    nonisolated private static func isAvailableLocally() async -> Bool {
+        if #available(iOS 26.4, *) {
+            return AssetPackManager.shared.assetPackIsAvailableLocally(withID: assetPackID)
+        }
+
+        let status = try? await AssetPackManager.shared.status(ofAssetPackWithID: assetPackID)
+
+        return status?.contains(.downloaded) ?? false
+    }
+
+    /// Names the folder that holds the models compiled from the asset pack on the device.
+    ///
+    /// iOS 27.2 and later report the local version. Earlier versions can't, and the manifest's version may be
+    /// newer than the one on the device, so they hash the packages' `Manifest.json` files instead, which get new
+    /// identifiers each time a package is saved.
+    nonisolated private static func localVersionKey() throws -> String {
+        if #available(iOS 27.2, *) {
+            return "v\(try AssetPackManager.shared.localVersion(ofAssetPackWithID: assetPackID))"
+        }
+
+        var hash = SHA256()
+
+        for name in modelNames {
+            hash.update(data: try AssetPackManager.shared.contents(
+                at: FilePath("\(name).mlpackage/Manifest.json"),
+                searchingInAssetPackWithID: assetPackID
+            ))
+        }
+
+        let digest = hash.finalize().prefix(8).map { String(format: "%02x", $0) }.joined()
+
+        return "h\(digest)"
+    }
+
+    /// The URL of a model package in the asset pack.
+    nonisolated private static func packageURL(named name: String) throws -> URL {
+        // Asks for a file inside the package, then takes its folder, since the package is a folder.
+        try AssetPackManager.shared.url(for: FilePath("\(name).mlpackage/Manifest.json")).deletingLastPathComponent()
+    }
+
+    @concurrent
+    nonisolated private static func compileModel(at sourceURL: URL, to destinationURL: URL, name: String) async throws {
+        let start = ContinuousClock.now
+        let temporaryURL = try await MLModel.compileModel(at: sourceURL)
+        let fileManager = FileManager.default
+
+        try fileManager.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+
+        if fileManager.fileExists(atPath: destinationURL.path(percentEncoded: false)) {
+            try fileManager.removeItem(at: destinationURL)
+        }
+
+        try fileManager.moveItem(at: temporaryURL, to: destinationURL)
+
+        Logger.mlPipeline.notice("\(name, privacy: .public) compiled in \(String(describing: ContinuousClock.now - start), privacy: .public)")
+    }
+
+    /// Deletes models compiled from older asset pack versions.
+    nonisolated private static func removeCompiledModels(except versionDirectory: URL) {
+        let fileManager = FileManager.default
+
+        guard let directories = try? fileManager.contentsOfDirectory(
+            at: compiledModelsDirectory,
+            includingPropertiesForKeys: nil
+        ) else { return }
+
+        for directory in directories where directory.lastPathComponent != versionDirectory.lastPathComponent {
+            try? fileManager.removeItem(at: directory)
+        }
+    }
+}
+
+// MARK: - Previews
+
+extension CompetencyModelStore {
+    static let preview = CompetencyModelStore(phase: .ready)
+}

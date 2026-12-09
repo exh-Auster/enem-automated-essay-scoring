@@ -20,52 +20,43 @@ nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
 
     private let tokenizer: any Tokenizer
 
-    private let c1Classifier: EnemEssayC1Classifier
-    private let c2Classifier: EnemEssayC2Classifier
-    private let c3Classifier: EnemEssayC3Classifier
-    private let c4Classifier: EnemEssayC4Classifier
-    private let c5Classifier: EnemEssayC5Classifier
+    private let c1Classifier: CompetencyClassifier
+    private let c2Classifier: CompetencyClassifier
+    private let c3Classifier: CompetencyClassifier
+    private let c4Classifier: CompetencyClassifier
+    private let c5Classifier: CompetencyClassifier
 
-    private init(
-        tokenizer: any Tokenizer,
-        c1Classifier: EnemEssayC1Classifier,
-        c2Classifier: EnemEssayC2Classifier,
-        c3Classifier: EnemEssayC3Classifier,
-        c4Classifier: EnemEssayC4Classifier,
-        c5Classifier: EnemEssayC5Classifier
-    ) {
+    private init(tokenizer: any Tokenizer, classifiers: [CompetencyClassifier]) {
+        precondition(classifiers.count == 5, "Expected one classifier per competency")
+
         self.tokenizer = tokenizer
-        self.c1Classifier = c1Classifier
-        self.c2Classifier = c2Classifier
-        self.c3Classifier = c3Classifier
-        self.c4Classifier = c4Classifier
-        self.c5Classifier = c5Classifier
+        self.c1Classifier = classifiers[0]
+        self.c2Classifier = classifiers[1]
+        self.c3Classifier = classifiers[2]
+        self.c4Classifier = classifiers[3]
+        self.c5Classifier = classifiers[4]
     }
 
     // MARK: Loading
 
-    static func load() async throws -> CoreMLEssayScorer {
+    /// Loads the tokenizer from the app bundle and the models from `modelStore`, downloading and compiling them first
+    /// if needed.
+    static func load(from modelStore: CompetencyModelStore) async throws -> CoreMLEssayScorer {
         let tokenizer = try await loadTokenizer()
+        let modelURLs = try await modelStore.compiledModelURLs()
 
         Logger.mlPipeline.notice("Started loading models...")
         let start = ContinuousClock.now
 
-        let c1 = try await timed("C1") { try await EnemEssayC1Classifier.load() }
-        let c2 = try await timed("C2") { try await EnemEssayC2Classifier.load() }
-        let c3 = try await timed("C3") { try await EnemEssayC3Classifier.load() }
-        let c4 = try await timed("C4") { try await EnemEssayC4Classifier.load() }
-        let c5 = try await timed("C5") { try await EnemEssayC5Classifier.load() }
+        var classifiers: [CompetencyClassifier] = []
+
+        for (index, url) in modelURLs.enumerated() {
+            classifiers.append(try await timed("C\(index + 1)") { try await CompetencyClassifier.load(contentsOf: url) })
+        }
 
         Logger.mlPipeline.notice("Finished loading models in \(seconds(since: start), privacy: .public) seconds")
 
-        return CoreMLEssayScorer(
-            tokenizer: tokenizer,
-            c1Classifier: c1,
-            c2Classifier: c2,
-            c3Classifier: c3,
-            c4Classifier: c4,
-            c5Classifier: c5
-        )
+        return CoreMLEssayScorer(tokenizer: tokenizer, classifiers: classifiers)
     }
 
     private static func loadTokenizer() async throws -> any Tokenizer {
@@ -102,9 +93,6 @@ nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
         return try await predictScores(stimulus: stimulus, essay: essay)
     }
 
-    // The generated Core ML input and output classes are main actor-isolated, so predictions start from the main
-    // actor. The model runs off it while the predictions are awaited.
-    @MainActor
     private func predictScores(stimulus: EncodedText, essay: EncodedText) async throws -> EssayScores {
         async let c1 = predict(using: c1Classifier, stimulus: stimulus, essay: essay)
         async let c2 = predict(using: c2Classifier, stimulus: stimulus, essay: essay)
@@ -143,24 +131,16 @@ nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
         )
     }
 
-    @MainActor
-    private func predict<Model: EnemEssayCompetencyClassifier>(
-        using model: Model,
+    private func predict(
+        using classifier: CompetencyClassifier,
         stimulus: EncodedText,
         essay: EncodedText
     ) async throws -> CompetencyScore {
-        let input = Model.makeInput(
-            stimulusTextsInputIds: stimulus.inputIDs,
+        try await classifier.prediction(
+            stimulusTextsInputIDs: stimulus.inputIDs,
             stimulusTextsAttentionMask: stimulus.attentionMask,
-            essayTextInputIds: essay.inputIDs,
+            essayTextInputIDs: essay.inputIDs,
             essayTextAttentionMask: essay.attentionMask
-        )
-
-        let output = try await model.prediction(input: input)
-
-        return await CompetencyScore(
-            label: Model.extractLabel(from: output),
-            probabilities: Model.extractProbs(from: output)
         )
     }
 }

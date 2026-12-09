@@ -53,6 +53,11 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Models/CoreML/EnemEssayC1Classifier.mlpackage,
+				Models/CoreML/EnemEssayC2Classifier.mlpackage,
+				Models/CoreML/EnemEssayC3Classifier.mlpackage,
+				Models/CoreML/EnemEssayC4Classifier.mlpackage,
+				Models/CoreML/EnemEssayC5Classifier.mlpackage,
 			);
 			target = 210374012E3699FA0023FE47 /* TCC */;
 		};

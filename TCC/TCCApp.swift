@@ -13,7 +13,8 @@ import TipKit
 @main
 struct TCCApp: App {
     @State private var logStore = LogStore()
-    @State private var scoringService = ScoringService { try await CoreMLEssayScorer.load() }
+    @State private var modelStore: CompetencyModelStore
+    @State private var scoringService: ScoringService
     
     let container: ModelContainer
     
@@ -27,9 +28,14 @@ struct TCCApp: App {
         .modelContainer(container)
         .environment(logStore)
         .environment(scoringService)
+        .environment(modelStore)
     }
     
     init() {
+        let modelStore = CompetencyModelStore()
+        _modelStore = State(initialValue: modelStore)
+        _scoringService = State(initialValue: ScoringService { try await CoreMLEssayScorer.load(from: modelStore) })
+
         do {
             #if DEBUG
             container = SampleData.shared.modelContainer
