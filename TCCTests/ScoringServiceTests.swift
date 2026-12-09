@@ -96,6 +96,25 @@ struct ScoringServiceTests {
         #expect(service.isReady)
     }
 
+    @Test func scoringAfterUnloadLoadsAgain() async throws {
+        var attempts = 0
+
+        let service = ScoringService {
+            attempts += 1
+
+            return StubEssayScorer()
+        }
+
+        await service.load()
+        service.unload()
+        #expect(service.isReady == false)
+
+        _ = try await service.score(makeIteration())
+
+        #expect(service.isReady)
+        #expect(attempts == 2)
+    }
+
     @Test func recordStoresAllCompetencies() {
         let iteration = EssayIteration(date: .now)
 

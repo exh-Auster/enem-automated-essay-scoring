@@ -24,6 +24,10 @@ final class ScoringService {
         if case .ready = state { true } else { false }
     }
 
+    var isLoading: Bool {
+        if case .loading = state { true } else { false }
+    }
+
     @ObservationIgnored private let makeScorer: () async throws -> any EssayScorer
     @ObservationIgnored private var scorer: (any EssayScorer)?
     @ObservationIgnored private var loadTask: Task<Void, any Error>?
@@ -48,6 +52,13 @@ final class ScoringService {
         let scorer = try await loadedScorer()
 
         return try await scorer.score(paragraphs: iteration.paragraphs, stimulusTexts: stimulusTexts)
+    }
+
+    /// Drops the loaded scorer, so the next score loads the models again. Call this before removing the models.
+    func unload() {
+        scorer = nil
+        loadTask = nil
+        state = .notLoaded
     }
 
     /// Tokenizer details for the debug screen, or `nil` while the scorer isn't loaded.
