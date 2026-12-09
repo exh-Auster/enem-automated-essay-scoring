@@ -41,4 +41,5 @@ struct ContentView: View {
     ContentView()
         .modelContainer(SampleData.shared.modelContainer)
         .environment(ScoringService.preview)
+        .environment(CompetencyModelStore.preview)
 }

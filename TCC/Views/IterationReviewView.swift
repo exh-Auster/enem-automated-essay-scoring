@@ -13,6 +13,7 @@ struct IterationReviewView: View {
     @AppStorage("debugEnabled") var debugEnabled = false
     
     @Environment(ScoringService.self) private var scoringService
+    @Environment(CompetencyModelStore.self) private var modelStore
     
     @Bindable var iteration: EssayIteration
     
@@ -23,6 +24,12 @@ struct IterationReviewView: View {
     
     let modelLoadingTip = ModelLoadingTip()
     
+    /// - Parameter isLoading: Whether the view starts out scoring. Only previews pass `true`, to show the banner.
+    init(iteration: EssayIteration, isLoading: Bool = false) {
+        self.iteration = iteration
+        _isLoading = State(initialValue: isLoading)
+    }
+    
     var body: some View {
         ScrollView {
             Text(iteration.fullText)
@@ -31,6 +38,12 @@ struct IterationReviewView: View {
                 .fontDesign(.serif)
                 .padding()
         }
+        .safeAreaInset(edge: .bottom) {
+            if isLoading {
+                ModelPreparationBanner(phase: modelStore.phase)
+            }
+        }
+        .animation(.default, value: modelStore.phase)
         .toolbar {
             if debugEnabled {
                 ToolbarItem(placement: .topBarLeading) {
@@ -104,5 +117,24 @@ struct IterationReviewView: View {
         IterationReviewView(iteration: SampleData.shared.iteration)
     }
     .environment(ScoringService.preview)
+    .environment(CompetencyModelStore.preview)
+    .environment(Router())
+}
+
+#Preview("Downloading Models") {
+    NavigationStack {
+        IterationReviewView(iteration: SampleData.shared.iteration, isLoading: true)
+    }
+    .environment(ScoringService.preview)
+    .environment(CompetencyModelStore(phase: .downloading(fractionCompleted: 0.42)))
+    .environment(Router())
+}
+
+#Preview("Compiling Models") {
+    NavigationStack {
+        IterationReviewView(iteration: SampleData.shared.iteration, isLoading: true)
+    }
+    .environment(ScoringService.preview)
+    .environment(CompetencyModelStore(phase: .compiling))
     .environment(Router())
 }
