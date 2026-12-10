@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		211DE2EA2EAE80DB005D638B /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 211DE2E92EAE80DB005D638B /* Tokenizers */; };
+		21E8E62E30C9C0E00005F136 /* BackgroundDownload.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 21E8E62630C9C0E00005F136 /* BackgroundDownload.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -18,11 +19,33 @@
 			remoteGlobalIDString = 210374012E3699FA0023FE47;
 			remoteInfo = TCC;
 		};
+		21E8E62C30C9C0E00005F136 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 210373FA2E3699FA0023FE47 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 21E8E62530C9C0E00005F136;
+			remoteInfo = BackgroundDownload;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		21E8E63330C9C0E00005F136 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				21E8E62E30C9C0E00005F136 /* BackgroundDownload.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		210374022E3699FA0023FE47 /* TCC.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TCC.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		210DA99230C5AFB30066EA98 /* TCCTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TCCTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		21E8E62630C9C0E00005F136 /* BackgroundDownload.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = BackgroundDownload.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -30,8 +53,20 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
+				Models/CoreML/EnemEssayC1Classifier.mlpackage,
+				Models/CoreML/EnemEssayC2Classifier.mlpackage,
+				Models/CoreML/EnemEssayC3Classifier.mlpackage,
+				Models/CoreML/EnemEssayC4Classifier.mlpackage,
+				Models/CoreML/EnemEssayC5Classifier.mlpackage,
 			);
 			target = 210374012E3699FA0023FE47 /* TCC */;
+		};
+		21E8E63230C9C0E00005F136 /* Exceptions for "BackgroundDownload" folder in "BackgroundDownload" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 21E8E62530C9C0E00005F136 /* BackgroundDownload */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -47,6 +82,14 @@
 		210DA99330C5AFB30066EA98 /* TCCTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = TCCTests;
+			sourceTree = "<group>";
+		};
+		21E8E62730C9C0E00005F136 /* BackgroundDownload */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				21E8E63230C9C0E00005F136 /* Exceptions for "BackgroundDownload" folder in "BackgroundDownload" target */,
+			);
+			path = BackgroundDownload;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -67,6 +110,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		21E8E62330C9C0E00005F136 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -75,6 +125,7 @@
 			children = (
 				210374042E3699FA0023FE47 /* TCC */,
 				210DA99330C5AFB30066EA98 /* TCCTests */,
+				21E8E62730C9C0E00005F136 /* BackgroundDownload */,
 				210374032E3699FA0023FE47 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -84,6 +135,7 @@
 			children = (
 				210374022E3699FA0023FE47 /* TCC.app */,
 				210DA99230C5AFB30066EA98 /* TCCTests.xctest */,
+				21E8E62630C9C0E00005F136 /* BackgroundDownload.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -98,10 +150,12 @@
 				210373FE2E3699FA0023FE47 /* Sources */,
 				210373FF2E3699FA0023FE47 /* Frameworks */,
 				210374002E3699FA0023FE47 /* Resources */,
+				21E8E63330C9C0E00005F136 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				21E8E62D30C9C0E00005F136 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				210374042E3699FA0023FE47 /* TCC */,
@@ -137,6 +191,28 @@
 			productReference = 210DA99230C5AFB30066EA98 /* TCCTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		21E8E62530C9C0E00005F136 /* BackgroundDownload */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21E8E62F30C9C0E00005F136 /* Build configuration list for PBXNativeTarget "BackgroundDownload" */;
+			buildPhases = (
+				21E8E62230C9C0E00005F136 /* Sources */,
+				21E8E62330C9C0E00005F136 /* Frameworks */,
+				21E8E62430C9C0E00005F136 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				21E8E62730C9C0E00005F136 /* BackgroundDownload */,
+			);
+			name = BackgroundDownload;
+			packageProductDependencies = (
+			);
+			productName = BackgroundDownload;
+			productReference = 21E8E62630C9C0E00005F136 /* BackgroundDownload.appex */;
+			productType = "com.apple.product-type.extensionkit-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -153,6 +229,9 @@
 					210DA99130C5AFB30066EA98 = {
 						CreatedOnToolsVersion = 27.2;
 						TestTargetID = 210374012E3699FA0023FE47;
+					};
+					21E8E62530C9C0E00005F136 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -175,6 +254,7 @@
 			targets = (
 				210374012E3699FA0023FE47 /* TCC */,
 				210DA99130C5AFB30066EA98 /* TCCTests */,
+				21E8E62530C9C0E00005F136 /* BackgroundDownload */,
 			);
 		};
 /* End PBXProject section */
@@ -188,6 +268,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		210DA99030C5AFB30066EA98 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		21E8E62430C9C0E00005F136 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -211,6 +298,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		21E8E62230C9C0E00005F136 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -218,6 +312,11 @@
 			isa = PBXTargetDependency;
 			target = 210374012E3699FA0023FE47 /* TCC */;
 			targetProxy = 210DA99630C5AFB30066EA98 /* PBXContainerItemProxy */;
+		};
+		21E8E62D30C9C0E00005F136 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 21E8E62530C9C0E00005F136 /* BackgroundDownload */;
+			targetProxy = 21E8E62C30C9C0E00005F136 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -369,6 +468,7 @@
 				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.auster.AES${BUNDLE_ID_SUFFIX}";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -405,6 +505,7 @@
 				MARKETING_VERSION = 1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "dev.auster.AES${BUNDLE_ID_SUFFIX}";
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -457,6 +558,68 @@
 			};
 			name = Release;
 		};
+		21E8E63030C9C0E00005F136 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BackgroundDownload/BackgroundDownload.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BackgroundDownload/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BackgroundDownload;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.auster.AES${BUNDLE_ID_SUFFIX}.BackgroundDownload";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		21E8E63130C9C0E00005F136 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = BackgroundDownload/BackgroundDownload.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BackgroundDownload/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = BackgroundDownload;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.2;
+				PRODUCT_BUNDLE_IDENTIFIER = "dev.auster.AES${BUNDLE_ID_SUFFIX}.BackgroundDownload";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -483,6 +646,15 @@
 			buildConfigurations = (
 				210DA99930C5AFB30066EA98 /* Debug */,
 				210DA99A30C5AFB30066EA98 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21E8E62F30C9C0E00005F136 /* Build configuration list for PBXNativeTarget "BackgroundDownload" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				21E8E63030C9C0E00005F136 /* Debug */,
+				21E8E63130C9C0E00005F136 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

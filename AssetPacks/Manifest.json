@@ -1,0 +1,20 @@
+{
+    "assetPackID": "enem-aes-models",
+    "downloadPolicy": {
+        "prefetch": {
+            "installationEventTypes": [
+                "firstInstallation"
+            ]
+        }
+    },
+    "fileSelectors": [
+        { "directory": "EnemEssayC1Classifier.mlpackage" },
+        { "directory": "EnemEssayC2Classifier.mlpackage" },
+        { "directory": "EnemEssayC3Classifier.mlpackage" },
+        { "directory": "EnemEssayC4Classifier.mlpackage" },
+        { "directory": "EnemEssayC5Classifier.mlpackage" }
+    ],
+    "platforms": [
+        "iOS"
+    ]
+}
