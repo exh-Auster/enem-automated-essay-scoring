@@ -81,9 +81,7 @@ final class CompetencyModelStore {
             if !FileManager.default.fileExists(atPath: compiledURL.path(percentEncoded: false)) {
                 phase = .compiling
 
-                let sourceURL = try Self.packageURL(named: name)
-
-                try await Self.compileModel(at: sourceURL, to: compiledURL, name: name)
+                try await Self.compileModel(named: name, to: compiledURL)
             }
 
             urls.append(compiledURL)
@@ -153,16 +151,24 @@ final class CompetencyModelStore {
         return "h\(digest)"
     }
 
-    /// The URL of a model package in the asset pack.
-    nonisolated private static func packageURL(named name: String) throws -> URL {
-        // Asks for a file inside the package, then takes its folder, since the package is a folder.
-        try AssetPackManager.shared.url(for: FilePath("\(name).mlpackage/Manifest.json")).deletingLastPathComponent()
-    }
-
+    /// Compiles a model package from the asset pack and moves the compiled model to `destinationURL`.
     @concurrent
-    nonisolated private static func compileModel(at sourceURL: URL, to destinationURL: URL, name: String) async throws {
+    nonisolated private static func compileModel(named name: String, to destinationURL: URL) async throws {
         let start = ContinuousClock.now
-        let temporaryURL = try await MLModel.compileModel(at: sourceURL)
+        let packagePath = FilePath("\(name).mlpackage")
+        let temporaryURL: URL
+
+        do {
+            // Only `url(for:)` gives access to a whole folder, such as a package. It's slow, so it's called here, off
+            // the main actor.
+            let packageURL = try AssetPackManager.shared.url(for: packagePath)
+
+            temporaryURL = try await MLModel.compileModel(at: packageURL)
+        } catch {
+            Logger.mlPipeline.error("Failed to compile \(packagePath.string, privacy: .public) from the asset pack: \(error.localizedDescription, privacy: .public)")
+            throw error
+        }
+
         let fileManager = FileManager.default
 
         try fileManager.createDirectory(at: destinationURL.deletingLastPathComponent(), withIntermediateDirectories: true)
