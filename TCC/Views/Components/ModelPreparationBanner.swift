@@ -50,9 +50,9 @@ private extension View {
     }
 }
 
-#Preview {
-    VStack {
-        ModelPreparationBanner(phase: .downloading(fractionCompleted: 0.42))
-        ModelPreparationBanner(phase: .compiling)
-    }
+#Preview(arguments: [
+    CompetencyModelStore.Phase.downloading(fractionCompleted: 0.42),
+    .compiling,
+]) { phase in
+    ModelPreparationBanner(phase: phase)
 }

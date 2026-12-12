@@ -130,7 +130,7 @@ struct ScoreBadgeView: View {
     }
 }
 
-#Preview("Light Mode") {
+#Preview(arguments: ColorScheme.allCases) { colorScheme in
     VStack {
         ScoreBadgeView(type: .totalLarge, score: 1000)
         
@@ -150,28 +150,5 @@ struct ScoreBadgeView: View {
             ScoreBadgeView(type: .pending, score: 0)
         }
     }
-    .preferredColorScheme(.light)
-}
-
-#Preview("Dark Mode") {
-    VStack {
-        ScoreBadgeView(type: .totalLarge, score: 1000)
-        
-        HStack {
-            ScoreBadgeView(label: "C1", score: 200)
-            ScoreBadgeView(label: "C2", score: 160)
-            ScoreBadgeView(label: "C3", score: 120)
-            ScoreBadgeView(label: "C4", score: 80)
-            ScoreBadgeView(label: "C5", score: 40)
-        }
-        
-        ScoreBadgeView(label: "C5", score: 0)
-        
-        HStack {
-            ScoreBadgeView(type: .totalSmall, score: 200)
-            
-            ScoreBadgeView(type: .pending, score: 0)
-        }
-    }
-    .preferredColorScheme(.dark)
+    .preferredColorScheme(colorScheme)
 }

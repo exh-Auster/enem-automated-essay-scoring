@@ -40,14 +40,25 @@ final class CompetencyModelStore {
     /// the models.
     private(set) var diskUsage: Int64?
 
-    init(phase: Phase = .unknown, diskUsage: Int64? = nil) {
+    /// Whether `refresh()` checks the device for the asset pack. Previews keep the state they pass in.
+    private let checksDevice: Bool
+
+    init() {
+        self.phase = .unknown
+        self.diskUsage = nil
+        self.checksDevice = true
+    }
+
+    /// Creates a store that keeps the given state and never checks the device, for previews.
+    init(phase: Phase, diskUsage: Int64? = nil) {
         self.phase = phase
         self.diskUsage = diskUsage
+        self.checksDevice = false
     }
 
     /// Checks whether the asset pack is on the device, without downloading it.
     func refresh() async {
-        guard phase == .unknown || phase == .notDownloaded || phase == .ready else { return }
+        guard checksDevice, phase == .unknown || phase == .notDownloaded || phase == .ready else { return }
 
         phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
         diskUsage = phase == .ready ? await Self.measureDiskUsage() : nil

@@ -111,36 +111,30 @@ struct IterationListView: View {
     }
 }
 
-#Preview("Populated") {
-    // TODO: fix preview data
-    
-    let iterations = (0..<15).map { index in
-        EssayIteration(
-            date: .now.addingTimeInterval(Double(index)),
-            paragraphs: ["IterationRow test"]
-        )
-    }
-    
-    let essay = Essay(
-        topic: Topic.all.first!,
-        iterations: iterations
-    )
-    
-    NavigationStack {
-        IterationListView(essay: essay)
-            .modelContainer(SampleData.shared.modelContainer)
-    }
-    .environment(ScoringService.preview)
-    .environment(Router())
-}
-
-#Preview("Empty") {
+#Preview(traits: .sampleData, arguments: PreviewContent.allCases) { content in
     let essay = Essay(topic: Topic.all.first!)
     
-    NavigationStack {
-        IterationListView(essay: essay)
-            .modelContainer(SampleData.shared.modelContainer)
+    // Five scored iterations and one in progress, so both sections show.
+    if content == .populated {
+        essay.iterations = (0..<6).map { index in
+            let iteration = EssayIteration(
+                essay: essay,
+                date: .now.addingTimeInterval(Double(index - 6) * 86_400),
+                paragraphs: ["IterationRow test"]
+            )
+            
+            if index < 5 {
+                iteration.submissionDate = iteration.creationDate.addingTimeInterval(3_600)
+                iteration.competencyScores = (0..<5).map { competency in
+                    CompetencyScore(label: (index + competency) % 6, probabilities: [])
+                }
+            }
+            
+            return iteration
+        }
     }
-    .environment(ScoringService.preview)
-    .environment(Router())
+    
+    return NavigationStack {
+        IterationListView(essay: essay)
+    }
 }

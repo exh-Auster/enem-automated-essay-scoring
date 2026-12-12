@@ -89,12 +89,8 @@ struct EssayListView: View {
     }
 }
 
-#Preview {
+#Preview(traits: .sampleData) {
     NavigationStack {
         EssayListView()
-            .modelContainer(SampleData.shared.modelContainer)
     }
-    .modelContainer(SampleData.shared.modelContainer)
-    .environment(ScoringService.preview)
-    .environment(Router())
 }

@@ -66,13 +66,11 @@ struct CreateEssayView: View {
     }
 }
 
-#Preview {
+#Preview(traits: .sampleData) {
     Text("CreateEssayView preview")
         .sheet(isPresented: .constant(true)) {
             NavigationStack {
                 CreateEssayView()
-                    .modelContainer(SampleData.shared.modelContainer)
-                    .environment(Router())
             }
         }
 }
