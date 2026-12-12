@@ -1,8 +1,8 @@
 {
   "default-configuration": "Release",
   "configurations": [
-    "Debug",
-    "Release",
+    { "name": "Debug", "file": "Project.xcconfig" },
+    { "name": "Release", "file": "Project.xcconfig" },
   ],
   "localizations": {
     "development": "pt-BR",
@@ -20,6 +20,8 @@
     },
   ],
   "files": [
+    { "path": "Config/Project.xcconfig" },
+    { "path": "Config/Local.xcconfig" },
     {
       "kind": "folder",
       "path": "TCC",
@@ -93,7 +95,6 @@
         "CODE_SIGN_ENTITLEMENTS": "TCC/TCC.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
-        "DEVELOPMENT_TEAM": "",
         "ENABLE_PREVIEWS": "YES",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "TCC/Info.plist",
@@ -166,7 +167,6 @@
         "CODE_SIGN_ENTITLEMENTS": "BackgroundDownload/BackgroundDownload.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
         "CURRENT_PROJECT_VERSION": "1",
-        "DEVELOPMENT_TEAM": "",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "BackgroundDownload/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "BackgroundDownload",
