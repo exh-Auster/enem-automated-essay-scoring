@@ -106,13 +106,48 @@ struct ScoringServiceTests {
         }
 
         await service.load()
-        service.unload()
+        await service.unload()
         #expect(service.isReady == false)
 
         _ = try await service.score(makeIteration())
 
         #expect(service.isReady)
         #expect(attempts == 2)
+    }
+
+    @Test func unloadStopsLoadInProgress() async throws {
+        let service = ScoringService {
+            try await Task.sleep(for: .seconds(60))
+
+            return StubEssayScorer()
+        }
+
+        let load = Task { await service.load() }
+        try await waitUntilLoading(service)
+
+        await service.unload()
+        await load.value
+
+        #expect(service.state.isNotLoaded)
+        #expect(service.isReady == false)
+    }
+
+    @Test func scoringWaitingOnCancelledLoadFails() async throws {
+        let service = ScoringService {
+            try await Task.sleep(for: .seconds(60))
+
+            return StubEssayScorer()
+        }
+
+        let iteration = makeIteration()
+        let scoring = Task { try await service.score(iteration) }
+        try await waitUntilLoading(service)
+
+        await service.unload()
+
+        await #expect(throws: ScoringError.modelsUnavailable) {
+            try await scoring.value
+        }
     }
 
     @Test func recordStoresAllCompetencies() {
@@ -126,6 +161,13 @@ struct ScoringServiceTests {
 
         #expect(iteration.scores == [40, 80, 120, 160, 200])
         #expect(iteration.competencyScores.map(\.probabilities) == [[1], [2], [3], [4], [5]])
+    }
+
+    /// Waits until the service starts loading, which a task started just before does on its first turn.
+    private func waitUntilLoading(_ service: ScoringService) async throws {
+        while !service.isLoading {
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     /// An iteration whose essay has a topic, stored in this test's in-memory container.
@@ -142,5 +184,9 @@ private extension ScoringService.State {
     /// The error loading failed with, or `nil` in any other state.
     var error: (any Error)? {
         if case .failed(let error) = self { error } else { nil }
+    }
+
+    var isNotLoaded: Bool {
+        if case .notLoaded = self { true } else { false }
     }
 }

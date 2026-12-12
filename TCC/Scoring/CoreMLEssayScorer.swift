@@ -43,7 +43,10 @@ nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
     /// if needed.
     static func load(from modelStore: CompetencyModelStore) async throws -> CoreMLEssayScorer {
         let tokenizer = try await loadTokenizer()
+        try Task.checkCancellation()
+
         let modelURLs = try await modelStore.compiledModelURLs()
+        try Task.checkCancellation()
 
         Logger.mlPipeline.notice("Started loading models...")
         let start = ContinuousClock.now
@@ -51,6 +54,8 @@ nonisolated final class CoreMLEssayScorer: EssayScorer, @unchecked Sendable {
         var classifiers: [CompetencyClassifier] = []
 
         for (index, url) in modelURLs.enumerated() {
+            // Stops between models when `ScoringService.unload()` cancels the load.
+            try Task.checkCancellation()
             classifiers.append(try await timed("C\(index + 1)") { try await CompetencyClassifier.load(contentsOf: url) })
         }
 
