@@ -45,20 +45,20 @@ struct IterationRow: View {
 // MARK: - Previews
 
 #Preview {
-    let iteration = EssayIteration(
-        essay: Essay(topic: Topic.all.first!),
-        date: .now,
-        paragraphs: ["IterationRow test"],
-    )
+    let essay = Essay(topic: Topic.all.first!)
     
-    NavigationStack {
-        List {
-            ForEach(1..<10) { _ in
-                NavigationLink {
-                    IterationRow(iteration: iteration)
-                } label: {
-                    IterationRow(iteration: iteration)
-                }
+    let scored = EssayIteration(essay: essay, date: .now.addingTimeInterval(-86_400), paragraphs: ["IterationRow test"])
+    scored.submissionDate = .now
+    scored.competencyScores = (0..<5).map { CompetencyScore(label: 4 - $0 % 2, probabilities: []) }
+    
+    let inProgress = EssayIteration(essay: essay, date: .now, paragraphs: ["IterationRow test"])
+    
+    essay.iterations = [scored, inProgress]
+    
+    return NavigationStack {
+        List([inProgress, scored]) { iteration in
+            NavigationLink(value: iteration.number) {
+                IterationRow(iteration: iteration)
             }
         }
         .navigationTitle("Iterations")

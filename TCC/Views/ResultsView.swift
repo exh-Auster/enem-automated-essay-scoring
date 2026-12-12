@@ -101,14 +101,12 @@ struct ResultsView: View {
     }
 }
 
-#Preview {
-    TabView {
-        Tab("Redações", systemImage: "questionmark") {
-            NavigationStack {
-                ResultsView(iteration: SampleData.shared.iteration)
-            }
-        }
+#Preview(traits: .sampleData) {
+    let iteration = EssayIteration(essay: Essay(topic: Topic.all.first!), date: .now, paragraphs: SampleData.shared.iteration.paragraphs)
+    iteration.submissionDate = .now
+    iteration.competencyScores = [5, 4, 3, 4, 2].map { CompetencyScore(label: $0, probabilities: []) }
+
+    return NavigationStack {
+        ResultsView(iteration: iteration)
     }
-    .environment(ScoringService.preview)
-    .environment(Router())
 }
