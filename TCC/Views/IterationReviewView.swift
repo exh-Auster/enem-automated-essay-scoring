@@ -112,29 +112,14 @@ struct IterationReviewView: View {
 
 // MARK: - Previews
 
-#Preview {
+#Preview(traits: .sampleData, arguments: [
+    CompetencyModelStore.Phase.ready,
+    .downloading(fractionCompleted: 0.42),
+    .compiling,
+]) { phase in
     NavigationStack {
-        IterationReviewView(iteration: SampleData.shared.iteration)
+        // The banner only shows while scoring, so the phases that prepare the models start out loading.
+        IterationReviewView(iteration: SampleData.shared.iteration, isLoading: phase != .ready)
     }
-    .environment(ScoringService.preview)
-    .environment(CompetencyModelStore.preview)
-    .environment(Router())
-}
-
-#Preview("Downloading Models") {
-    NavigationStack {
-        IterationReviewView(iteration: SampleData.shared.iteration, isLoading: true)
-    }
-    .environment(ScoringService.preview)
-    .environment(CompetencyModelStore(phase: .downloading(fractionCompleted: 0.42)))
-    .environment(Router())
-}
-
-#Preview("Compiling Models") {
-    NavigationStack {
-        IterationReviewView(iteration: SampleData.shared.iteration, isLoading: true)
-    }
-    .environment(ScoringService.preview)
-    .environment(CompetencyModelStore(phase: .compiling))
-    .environment(Router())
+    .environment(CompetencyModelStore(phase: phase))
 }

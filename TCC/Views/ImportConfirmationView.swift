@@ -70,42 +70,11 @@ struct ImportConfirmationView: View {
 
 // MARK: - Previews
 
-#Preview("Populated (portrait)") {
-    @Previewable @State var iteration = SampleData.shared.iteration
-    @Previewable @State var importedText = SampleData.shared.iteration.fullText
+#Preview(arguments: PreviewContent.allCases) { content in
+    @Previewable @State var importedText = content == .populated ? SampleData.shared.iteration.fullText : ""
     
     Text("")
         .sheet(isPresented: .constant(true)) {
-            ImportConfirmationView(iteration: iteration, importedText: $importedText)
-        }
-}
-
-#Preview("Populated (landscape)", traits: .landscapeLeft) {
-    @Previewable @State var iteration = SampleData.shared.iteration
-    @Previewable @State var importedText = SampleData.shared.iteration.fullText
-    
-    Text("")
-        .sheet(isPresented: .constant(true)) {
-            ImportConfirmationView(iteration: iteration, importedText: $importedText)
-        }
-}
-
-#Preview("Empty (portrait)") {
-    @Previewable @State var iteration = SampleData.shared.iteration
-    @Previewable @State var importedText = ""
-    
-    Text("")
-        .sheet(isPresented: .constant(true)) {
-            ImportConfirmationView(iteration: iteration, importedText: $importedText)
-        }
-}
-
-#Preview("Empty (landscape)", traits: .landscapeLeft) {
-    @Previewable @State var iteration = SampleData.shared.iteration
-    @Previewable @State var importedText = ""
-    
-    Text("")
-        .sheet(isPresented: .constant(true)) {
-            ImportConfirmationView(iteration: iteration, importedText: $importedText)
+            ImportConfirmationView(iteration: SampleData.shared.iteration, importedText: $importedText)
         }
 }
