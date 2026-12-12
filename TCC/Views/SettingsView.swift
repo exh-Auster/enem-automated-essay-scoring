@@ -128,7 +128,12 @@ struct SettingsView: View {
         case .notDownloaded: "Não baixados"
         case .downloading(let fractionCompleted): "Baixando · \(fractionCompleted.formatted(.percent.precision(.fractionLength(0))))"
         case .compiling: "Preparando…"
-        case .ready: "Baixados"
+        case .ready:
+            if let diskUsage = modelStore.diskUsage {
+                "Baixados · \(diskUsage.formatted(.byteCount(style: .file)))"
+            } else {
+                "Baixados"
+            }
         }
     }
     

@@ -36,8 +36,13 @@ final class CompetencyModelStore {
 
     private(set) var phase: Phase
 
-    init(phase: Phase = .unknown) {
+    /// The space the asset pack and the compiled models take on the device, in bytes. Known once `refresh()` finds
+    /// the models.
+    private(set) var diskUsage: Int64?
+
+    init(phase: Phase = .unknown, diskUsage: Int64? = nil) {
         self.phase = phase
+        self.diskUsage = diskUsage
     }
 
     /// Checks whether the asset pack is on the device, without downloading it.
@@ -45,6 +50,7 @@ final class CompetencyModelStore {
         guard phase == .unknown || phase == .notDownloaded || phase == .ready else { return }
 
         phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
+        diskUsage = phase == .ready ? await Self.measureDiskUsage() : nil
     }
 
     /// Downloads the asset pack if it isn't on the device, compiles any models that aren't compiled yet,
@@ -101,6 +107,7 @@ final class CompetencyModelStore {
         try? FileManager.default.removeItem(at: Self.compiledModelsDirectory)
 
         phase = .notDownloaded
+        diskUsage = nil
     }
 
     private func trackDownloadProgress() async {
@@ -180,6 +187,38 @@ final class CompetencyModelStore {
         try fileManager.moveItem(at: temporaryURL, to: destinationURL)
 
         Logger.mlPipeline.notice("\(name, privacy: .public) compiled in \(String(describing: ContinuousClock.now - start), privacy: .public)")
+    }
+
+    /// Adds up the space the model packages in the asset pack and the compiled models take.
+    @concurrent
+    nonisolated private static func measureDiskUsage() async -> Int64 {
+        var total = allocatedSize(of: compiledModelsDirectory)
+
+        for name in modelNames {
+            // Only `url(for:)` gives access to a whole folder, such as a package.
+            if let packageURL = try? AssetPackManager.shared.url(for: FilePath("\(name).mlpackage")) {
+                total += allocatedSize(of: packageURL)
+            }
+        }
+
+        return total
+    }
+
+    /// The space the files in a folder take on disk, in bytes.
+    nonisolated private static func allocatedSize(of directory: URL) -> Int64 {
+        guard let enumerator = FileManager.default.enumerator(
+            at: directory,
+            includingPropertiesForKeys: [.totalFileAllocatedSizeKey]
+        ) else { return 0 }
+
+        var total: Int64 = 0
+
+        for case let fileURL as URL in enumerator {
+            let size = try? fileURL.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize
+            total += Int64(size ?? 0)
+        }
+
+        return total
     }
 
     /// Deletes models compiled from older asset pack versions.
