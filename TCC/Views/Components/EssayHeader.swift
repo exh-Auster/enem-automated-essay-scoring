@@ -68,3 +68,23 @@ struct CountCard: View {
         .padding(.horizontal, 25)
     }
 }
+
+// MARK: - Previews
+
+#Preview("Title only") {
+    NavigationStack {
+        List {}
+            .safeAreaInset(edge: .top) {
+                EssayHeader(title: Topic.all.first!.title)
+            }
+    }
+}
+
+#Preview("With counts") {
+    NavigationStack {
+        List {}
+            .safeAreaInset(edge: .top) {
+                EssayHeader(title: Topic.all.first!.title, wordCount: 312, paragraphCount: 4)
+            }
+    }
+}

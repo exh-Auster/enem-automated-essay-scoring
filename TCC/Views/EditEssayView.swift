@@ -215,10 +215,13 @@ struct SectionHeader: View {
 
 // MARK: - Previews
 
-#Preview("Populated") {
+#Preview(traits: .sampleData, arguments: PreviewContent.allCases) { content in
     @Previewable @State var isPresented = true
     
-    let iteration = SampleData.shared.iteration
+    let iteration = switch content {
+    case .populated: SampleData.shared.iteration
+    case .empty: EssayIteration(essay: Essay(topic: Topic.all.first!), date: .now, paragraphs: [])
+    }
     
     NavigationStack {
         Button(isPresented.description) { isPresented.toggle() }
@@ -226,27 +229,4 @@ struct SectionHeader: View {
                 EditEssayView(iteration: iteration)
             }
     }
-    .modelContainer(SampleData.shared.modelContainer)
-    .environment(ScoringService.preview)
-    .environment(Router())
-}
-
-#Preview("Empty") {
-    @Previewable @State var isPresented = true
-    
-    let iteration = EssayIteration(
-        essay: Essay(topic: Topic.all.first!),
-        date: .now,
-        paragraphs: []
-    )
-    
-    NavigationStack {
-        Button(isPresented.description) { isPresented.toggle() }
-            .navigationDestination(isPresented: $isPresented) {
-                EditEssayView(iteration: iteration)
-            }
-    }
-    .modelContainer(SampleData.shared.modelContainer)
-    .environment(ScoringService.preview)
-    .environment(Router())
 }

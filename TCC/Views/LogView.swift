@@ -66,6 +66,20 @@ struct LogView: View {
     }
 }
 
-#Preview {
-    LogView()
+#Preview(traits: .sampleData, arguments: PreviewContent.allCases) { content in
+    let entries = switch content {
+    case .populated:
+        [
+            "[2026-12-12T03:12:43Z] [mlPipeline] Finished loading models in 2.31 seconds",
+            "[2026-12-12T03:12:42Z] [mlPipeline] EnemEssayC1Classifier model loaded in 0.47 seconds",
+            "[2026-12-12T03:12:41Z] [mlPipeline] Started loading models...",
+        ]
+    case .empty:
+        [String]()
+    }
+    
+    NavigationStack {
+        LogView()
+    }
+    .environment(LogStore(entries: entries))
 }

@@ -22,15 +22,7 @@ struct TopicRowView: View {
     }
 }
 
-#Preview("Single row") {
-    let topic = Topic.all.first!
-    
-    List {
-        TopicRowView(topic: topic)
-    }
-}
-
-#Preview("Multiple rows") {
+#Preview {
     List(Topic.all) { topic in
         TopicRowView(topic: topic)
     }

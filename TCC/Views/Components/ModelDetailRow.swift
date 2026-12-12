@@ -36,3 +36,12 @@ struct ModelDetailRow: View {
         }
     }
 }
+
+// MARK: - Previews
+
+#Preview {
+    List {
+        ModelDetailRow(name: "Versão", value: "1.0")
+        ModelDetailRow(name: "F1", value: 0.873)
+    }
+}

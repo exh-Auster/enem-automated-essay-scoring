@@ -81,7 +81,6 @@ struct IterationDebugView: View {
     }
 }
 
-#Preview {
+#Preview(traits: .sampleData) {
     IterationDebugView(iteration: SampleData.shared.iteration)
-        .environment(ScoringService.preview)
 }

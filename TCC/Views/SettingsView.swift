@@ -169,10 +169,14 @@ private struct RingProgressViewStyle: ProgressViewStyle {
     }
 }
 
-#Preview {
+#Preview(traits: .sampleData, arguments: [
+    CompetencyModelStore.Phase.notDownloaded,
+    .downloading(fractionCompleted: 0.12),
+    .compiling,
+    .ready,
+]) { phase in
     NavigationStack {
         SettingsView()
     }
-    .environment(ScoringService.preview)
-    .environment(CompetencyModelStore.preview)
+    .environment(CompetencyModelStore(phase: phase, diskUsage: phase == .ready ? 2_150_000_000 : nil))
 }

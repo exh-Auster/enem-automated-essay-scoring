@@ -17,13 +17,11 @@ class SampleData {
         modelContainer.mainContext
     }
     
-    var essay: Essay {
-        Essay.sampleData.first!
-    }
+    /// The first sample essay, as stored in the container.
+    let essay: Essay
     
-    var iteration: EssayIteration {
-        EssayIteration.sampleData.first!
-    }
+    /// The first sample essay's iteration, as stored in the container.
+    let iteration: EssayIteration
     
     private init() {
         let schema = Schema(versionedSchema: SchemaV4.self)
@@ -34,24 +32,41 @@ class SampleData {
             cloudKitDatabase: .none
         )
         
+        let container: ModelContainer
+        
         do {
-            modelContainer = try ModelContainer(for: schema, configurations: [modelConfiguration])
-            
-            insertSampleData()
-            try context.save()
+            container = try ModelContainer(for: schema, configurations: [modelConfiguration])
         } catch {
             fatalError("Could not create ModelContainer: \(error)")
         }
-    }
-    
-    private func insertSampleData() {
-        for essay in Essay.sampleData {
-            essay.iterations?.append(iteration)
-            context.insert(essay)
+        
+        let essays = Essay.sampleData
+        let paragraphs = EssayIteration.sampleData.first!.paragraphs
+        
+        // Gives each essay its own iteration in progress.
+        let iterations = essays.map { essay in
+            container.mainContext.insert(essay)
+            
+            let iteration = EssayIteration(essay: essay, date: .now, paragraphs: paragraphs)
+            container.mainContext.insert(iteration)
+            
+            return iteration
         }
         
-//        for iteration in EssayIteration.sampleData {
-//            context.insert(iteration)
-//        }
+        do {
+            try container.mainContext.save()
+        } catch {
+            fatalError("Could not save the sample data: \(error)")
+        }
+        
+        modelContainer = container
+        essay = essays.first!
+        iteration = iterations.first!
     }
+}
+
+/// The two kinds of content a preview shows, for previews that take `arguments:`.
+enum PreviewContent: CaseIterable {
+    case populated
+    case empty
 }
