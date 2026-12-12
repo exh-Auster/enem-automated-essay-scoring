@@ -18,6 +18,7 @@ struct SettingsView: View {
     
     @State private var debugToggleVisible = false
     @State private var isConfirmingModelRemoval = false
+    @State private var isRemovingModels = false
     
     var body: some View {
         List {
@@ -36,10 +37,13 @@ struct SettingsView: View {
                     Group {
                         switch modelStore.phase {
                         case .ready:
-                            Button("Remover Modelos", systemImage: "trash", role: .destructive) {
-                                isConfirmingModelRemoval = true
+                            if isRemovingModels {
+                                ProgressView()
+                            } else {
+                                Button("Remover Modelos", systemImage: "trash", role: .destructive) {
+                                    isConfirmingModelRemoval = true
+                                }
                             }
-                            .disabled(scoringService.isLoading)
                         case .notDownloaded:
                             Button("Baixar Modelos", systemImage: "arrow.down.circle") {
                                 Task { await scoringService.load() }
@@ -138,9 +142,14 @@ struct SettingsView: View {
     }
     
     private func removeModels() {
-        scoringService.unload()
+        isRemovingModels = true
         
         Task {
+            defer { isRemovingModels = false }
+            
+            // Stops a load in progress before its models are deleted.
+            await scoringService.unload()
+            
             do {
                 try await modelStore.remove()
             } catch {
