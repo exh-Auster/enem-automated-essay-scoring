@@ -30,7 +30,7 @@ final class ScoringService {
 
     @ObservationIgnored private let makeScorer: () async throws -> any EssayScorer
     @ObservationIgnored private var scorer: (any EssayScorer)?
-    @ObservationIgnored private var loadTask: Task<Void, any Error>?
+    @ObservationIgnored private var loadTask: Task<any EssayScorer, any Error>?
 
     init(makeScorer: @escaping () async throws -> any EssayScorer) {
         self.makeScorer = makeScorer
@@ -55,7 +55,15 @@ final class ScoringService {
     }
 
     /// Drops the loaded scorer, so the next score loads the models again. Call this before removing the models.
-    func unload() {
+    ///
+    /// Cancels a load in progress and waits for it to stop. Callers waiting on that load get
+    /// `ScoringError.modelsUnavailable`.
+    func unload() async {
+        if let loadTask {
+            loadTask.cancel()
+            _ = try? await loadTask.value
+        }
+
         scorer = nil
         loadTask = nil
         state = .notLoaded
@@ -74,22 +82,29 @@ final class ScoringService {
             return scorer
         }
 
-        try await (loadTask ?? startLoading()).value
-
-        guard let scorer else {
-            preconditionFailure("The load task finished without setting the scorer")
+        do {
+            return try await (loadTask ?? startLoading()).value
+        } catch is CancellationError {
+            // `unload()` cancelled the load, for example to remove the models.
+            throw ScoringError.modelsUnavailable
         }
-
-        return scorer
     }
 
-    private func startLoading() -> Task<Void, any Error> {
+    private func startLoading() -> Task<any EssayScorer, any Error> {
         state = .loading
 
         let task = Task {
             do {
-                scorer = try await makeScorer()
+                let scorer = try await makeScorer()
+                try Task.checkCancellation()
+
+                self.scorer = scorer
                 state = .ready
+
+                return scorer
+            } catch where Task.isCancelled {
+                // `unload()` resets the state once the load stops.
+                throw CancellationError()
             } catch {
                 Logger.mlPipeline.error("Failed to load scorer: \(error.localizedDescription, privacy: .public)")
                 state = .failed(error)
