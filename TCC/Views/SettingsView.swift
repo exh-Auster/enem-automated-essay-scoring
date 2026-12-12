@@ -33,23 +33,36 @@ struct SettingsView: View {
             
             Section {
                 LabeledContent {
-                    Text(modelStatus)
+                    Group {
+                        switch modelStore.phase {
+                        case .ready:
+                            Button("Remover Modelos", systemImage: "trash", role: .destructive) {
+                                isConfirmingModelRemoval = true
+                            }
+                            .disabled(scoringService.isLoading)
+                        case .notDownloaded:
+                            Button("Baixar Modelos", systemImage: "arrow.down.circle") {
+                                Task { await scoringService.load() }
+                            }
+                        case .downloading(let fractionCompleted):
+                            ProgressView(value: fractionCompleted)
+                                .progressViewStyle(RingProgressViewStyle())
+                        case .compiling:
+                            ProgressView()
+                        case .unknown:
+                            EmptyView()
+                        }
+                    }
+                    .labelStyle(.iconOnly)
                 } label: {
-                    Label("Modelos de Avaliação", systemImage: "cpu")
-                }
-
-                switch modelStore.phase {
-                case .ready:
-                    Button("Remover Modelos", systemImage: "trash", role: .destructive) {
-                        isConfirmingModelRemoval = true
+                    Label {
+                        Text("Modelos de Avaliação")
+                        if !modelStatus.isEmpty {
+                            Text(modelStatus)
+                        }
+                    } icon: {
+                        Image(systemName: "gearshape.2")
                     }
-                    .disabled(scoringService.isLoading)
-                case .notDownloaded:
-                    Button("Baixar Modelos", systemImage: "arrow.down.circle") {
-                        Task { await scoringService.load() }
-                    }
-                case .unknown, .downloading, .compiling:
-                    EmptyView()
                 }
             } footer: {
                 Text("Os modelos ocupam cerca de 2 GB e são necessários para avaliar redações. Se você removê-los, eles serão baixados novamente na próxima avaliação.")
@@ -113,9 +126,14 @@ struct SettingsView: View {
         switch modelStore.phase {
         case .unknown: ""
         case .notDownloaded: "Não baixados"
-        case .downloading(let fractionCompleted): "Baixando \(fractionCompleted.formatted(.percent.precision(.fractionLength(0))))"
+        case .downloading(let fractionCompleted): "Baixando · \(fractionCompleted.formatted(.percent.precision(.fractionLength(0))))"
         case .compiling: "Preparando…"
-        case .ready: "Baixados"
+        case .ready:
+            if let diskUsage = modelStore.diskUsage {
+                "Baixados · \(diskUsage.formatted(.byteCount(style: .file)))"
+            } else {
+                "Baixados"
+            }
         }
     }
     
@@ -129,6 +147,25 @@ struct SettingsView: View {
                 Logger.mlPipeline.error("Failed to remove the models: \(error.localizedDescription, privacy: .public)")
             }
         }
+    }
+}
+
+/// Draws determinate progress as a ring.
+private struct RingProgressViewStyle: ProgressViewStyle {
+    @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 20
+
+    func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+            Circle()
+                .stroke(.quaternary, lineWidth: 3)
+
+            Circle()
+                .trim(from: 0, to: configuration.fractionCompleted ?? 0)
+                .stroke(.tint, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: diameter, height: diameter)
+        .animation(.linear, value: configuration.fractionCompleted)
     }
 }
 
