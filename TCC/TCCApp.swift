@@ -22,7 +22,14 @@ struct TCCApp: App {
         WindowGroup {
             ContentView()
                 .task {
-                    await scoringService.load()
+                    // Loads the scorer early only if the models are already on the device, so launch never starts
+                    // the download, for example after the models were removed in Settings. Scoring downloads them
+                    // when it needs them.
+                    await modelStore.refresh()
+
+                    if modelStore.phase == .ready {
+                        await scoringService.load()
+                    }
                 }
         }
         .modelContainer(container)
