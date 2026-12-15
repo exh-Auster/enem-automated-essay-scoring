@@ -72,9 +72,11 @@ final class CompetencyModelStore {
         let manager = AssetPackManager.shared
 
         do {
-            let assetPack = try await manager.assetPack(withID: Self.assetPackID)
-
+            // `assetPack(withID:)` asks the server, so it's only called when the pack needs downloading. Calling it
+            // first would fail offline even with the pack on the device.
             if await !Self.isAvailableLocally() {
+                let assetPack = try await manager.assetPack(withID: Self.assetPackID)
+
                 phase = .downloading(fractionCompleted: 0)
 
                 let progressTask = Task { await trackDownloadProgress() }
