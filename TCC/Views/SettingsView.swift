@@ -18,7 +18,6 @@ struct SettingsView: View {
     
     @State private var debugToggleVisible = false
     @State private var isConfirmingModelRemoval = false
-    @State private var isRemovingModels = false
     
     var body: some View {
         List {
@@ -37,7 +36,7 @@ struct SettingsView: View {
                     Group {
                         switch modelStore.phase {
                         case .ready:
-                            if isRemovingModels {
+                            if scoringService.isRemovingModels {
                                 ProgressView()
                             } else {
                                 Button("Remover Modelos", systemImage: "trash", role: .destructive) {
@@ -142,16 +141,10 @@ struct SettingsView: View {
     }
     
     private func removeModels() {
-        isRemovingModels = true
-        
+        // Not tied to the view, so removal finishes if Settings closes.
         Task {
-            defer { isRemovingModels = false }
-            
-            // Stops a load in progress before its models are deleted.
-            await scoringService.unload()
-            
             do {
-                try await modelStore.remove()
+                try await scoringService.removeModels(using: modelStore.remove)
             } catch {
                 Logger.mlPipeline.error("Failed to remove the models: \(error.localizedDescription, privacy: .public)")
             }
