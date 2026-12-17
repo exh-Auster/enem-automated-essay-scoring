@@ -115,7 +115,7 @@ struct ScoringServiceTests {
         #expect(attempts == 2)
     }
 
-    @Test func unloadStopsLoadInProgress() async throws {
+    @Test(.timeLimit(.minutes(1))) func unloadStopsLoadInProgress() async throws {
         let service = ScoringService {
             try await Task.sleep(for: .seconds(60))
 
@@ -132,7 +132,7 @@ struct ScoringServiceTests {
         #expect(service.isReady == false)
     }
 
-    @Test func scoringWaitingOnCancelledLoadFails() async throws {
+    @Test(.timeLimit(.minutes(1))) func scoringWaitingOnCancelledLoadFails() async throws {
         let service = ScoringService {
             try await Task.sleep(for: .seconds(60))
 
