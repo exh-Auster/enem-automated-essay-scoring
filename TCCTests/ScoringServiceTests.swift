@@ -115,7 +115,7 @@ struct ScoringServiceTests {
         #expect(attempts == 2)
     }
 
-    @Test func unloadStopsLoadInProgress() async throws {
+    @Test(.timeLimit(.minutes(1))) func unloadStopsLoadInProgress() async throws {
         let service = ScoringService {
             try await Task.sleep(for: .seconds(60))
 
@@ -132,7 +132,7 @@ struct ScoringServiceTests {
         #expect(service.isReady == false)
     }
 
-    @Test func scoringWaitingOnCancelledLoadFails() async throws {
+    @Test(.timeLimit(.minutes(1))) func scoringWaitingOnCancelledLoadFails() async throws {
         let service = ScoringService {
             try await Task.sleep(for: .seconds(60))
 
@@ -142,6 +142,38 @@ struct ScoringServiceTests {
         let iteration = makeIteration()
         let scoring = Task { try await service.score(iteration) }
         try await waitUntilLoading(service)
+
+        await service.unload()
+
+        await #expect(throws: ScoringError.modelsUnavailable) {
+            try await scoring.value
+        }
+    }
+
+    @Test func scoringDuringModelRemovalFails() async throws {
+        let service = ScoringService { StubEssayScorer() }
+        let iteration = makeIteration()
+
+        try await service.removeModels {
+            #expect(service.isRemovingModels)
+
+            await #expect(throws: ScoringError.modelsUnavailable) {
+                try await service.score(iteration)
+            }
+        }
+
+        #expect(service.isRemovingModels == false)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func unloadStopsScoringInProgress() async throws {
+        let (started, startedContinuation) = AsyncStream.makeStream(of: Void.self)
+        let service = ScoringService { SleepingEssayScorer(onStart: { startedContinuation.yield() }) }
+
+        let iteration = makeIteration()
+        let scoring = Task { try await service.score(iteration) }
+
+        // Waits until the scorer is running.
+        for await _ in started { break }
 
         await service.unload()
 
@@ -177,6 +209,22 @@ struct ScoringServiceTests {
         container.mainContext.insert(iteration)
 
         return iteration
+    }
+}
+
+/// Waits until cancelled, so a test can stop a scoring in progress.
+private struct SleepingEssayScorer: EssayScorer {
+    let onStart: () -> Void
+
+    func score(paragraphs: [String], stimulusTexts: [StimulusText]) async throws -> EssayScores {
+        onStart()
+        try await Task.sleep(for: .seconds(60))
+
+        return StubEssayScorer.scores
+    }
+
+    func tokenDebugInfo(paragraphs: [String], stimulusTexts: [StimulusText]) -> TokenDebugInfo {
+        TokenDebugInfo(tokens: [], tokenIDs: [], decoded: "", stimulusTokenCount: 0)
     }
 }
 
