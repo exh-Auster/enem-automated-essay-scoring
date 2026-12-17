@@ -150,6 +150,9 @@ final class CompetencyModelStore {
 
     private func trackDownloadProgress() async {
         for await update in AssetPackManager.shared.statusUpdates(forAssetPackWithID: Self.assetPackID) {
+            // An update that arrives as the download ends can run after `compiledModelURLs()` moved on to compiling.
+            guard !Task.isCancelled else { return }
+
             switch update {
             case .downloading(_, let progress):
                 phase = .downloading(fractionCompleted: progress.fractionCompleted)
