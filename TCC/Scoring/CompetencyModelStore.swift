@@ -43,6 +43,9 @@ final class CompetencyModelStore {
     /// Whether `refresh()` checks the device for the asset pack. Previews keep the state they pass in.
     private let checksDevice: Bool
 
+    /// Whether `compiledModelURLs()` is downloading or compiling. `refresh()` leaves `phase` alone meanwhile.
+    @ObservationIgnored private var isPreparing = false
+
     init() {
         self.phase = .unknown
         self.diskUsage = nil
@@ -58,10 +61,20 @@ final class CompetencyModelStore {
 
     /// Checks whether the asset pack is on the device, without downloading it.
     func refresh() async {
-        guard checksDevice, phase == .unknown || phase == .notDownloaded || phase == .ready else { return }
+        guard checksDevice, !isPreparing else { return }
 
-        phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
-        diskUsage = phase == .ready ? await Self.measureDiskUsage() : nil
+        let isAvailable = await Self.isAvailableLocally()
+
+        // A download or compile may have started during the check.
+        guard !isPreparing else { return }
+
+        phase = isAvailable ? .ready : .notDownloaded
+
+        let usage = isAvailable ? await Self.measureDiskUsage() : nil
+
+        guard !isPreparing, phase == (isAvailable ? .ready : .notDownloaded) else { return }
+
+        diskUsage = usage
     }
 
     /// Downloads the asset pack if it isn't on the device, compiles any models that aren't compiled yet,
@@ -70,6 +83,9 @@ final class CompetencyModelStore {
     /// Throws `ScoringError.modelsUnavailable` if the asset pack can't be downloaded, for example offline.
     func compiledModelURLs() async throws -> [URL] {
         let manager = AssetPackManager.shared
+
+        isPreparing = true
+        defer { isPreparing = false }
 
         do {
             // `assetPack(withID:)` asks the server, so it's only called when the pack needs downloading. Calling it
@@ -90,26 +106,35 @@ final class CompetencyModelStore {
             throw ScoringError.modelsUnavailable
         }
 
-        let versionDirectory = Self.compiledModelsDirectory.appending(path: try Self.localVersionKey(), directoryHint: .isDirectory)
+        do {
+            let versionDirectory = Self.compiledModelsDirectory.appending(path: try Self.localVersionKey(), directoryHint: .isDirectory)
 
-        var urls: [URL] = []
+            var urls: [URL] = []
 
-        for name in Self.modelNames {
-            let compiledURL = versionDirectory.appending(path: "\(name).mlmodelc", directoryHint: .isDirectory)
+            for name in Self.modelNames {
+                // Stops between models when `ScoringService.unload()` cancels the load.
+                try Task.checkCancellation()
 
-            if !FileManager.default.fileExists(atPath: compiledURL.path(percentEncoded: false)) {
-                phase = .compiling
+                let compiledURL = versionDirectory.appending(path: "\(name).mlmodelc", directoryHint: .isDirectory)
 
-                try await Self.compileModel(named: name, to: compiledURL)
+                if !FileManager.default.fileExists(atPath: compiledURL.path(percentEncoded: false)) {
+                    phase = .compiling
+
+                    try await Self.compileModel(named: name, to: compiledURL)
+                }
+
+                urls.append(compiledURL)
             }
 
-            urls.append(compiledURL)
+            Self.removeCompiledModels(except: versionDirectory)
+            phase = .ready
+
+            return urls
+        } catch {
+            // Leaves `.compiling` or `.downloading` behind otherwise, and `refresh()` wouldn't change it.
+            phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
+            throw error
         }
-
-        Self.removeCompiledModels(except: versionDirectory)
-        phase = .ready
-
-        return urls
     }
 
     /// Removes the asset pack and the compiled models. Scoring downloads them again when it needs them.
