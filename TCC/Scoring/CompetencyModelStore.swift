@@ -126,7 +126,7 @@ final class CompetencyModelStore {
                 urls.append(compiledURL)
             }
 
-            Self.removeCompiledModels(except: versionDirectory)
+            await Self.removeCompiledModels(except: versionDirectory)
             phase = .ready
 
             return urls
@@ -139,10 +139,10 @@ final class CompetencyModelStore {
 
     /// Removes the asset pack and the compiled models. Scoring downloads them again when it needs them.
     ///
-    /// Unload the scorer first, so no model is in use.
+    /// Call it through `ScoringService.removeModels(using:)`, so no model is in use.
     func remove() async throws {
         try await AssetPackManager.shared.remove(assetPackWithID: Self.assetPackID)
-        try? FileManager.default.removeItem(at: Self.compiledModelsDirectory)
+        await Self.removeAllCompiledModels()
 
         phase = .notDownloaded
         diskUsage = nil
@@ -262,8 +262,15 @@ final class CompetencyModelStore {
         return total
     }
 
+    /// Deletes all compiled models.
+    @concurrent
+    nonisolated private static func removeAllCompiledModels() async {
+        try? FileManager.default.removeItem(at: compiledModelsDirectory)
+    }
+
     /// Deletes models compiled from older asset pack versions.
-    nonisolated private static func removeCompiledModels(except versionDirectory: URL) {
+    @concurrent
+    nonisolated private static func removeCompiledModels(except versionDirectory: URL) async {
         let fileManager = FileManager.default
 
         guard let directories = try? fileManager.contentsOfDirectory(
