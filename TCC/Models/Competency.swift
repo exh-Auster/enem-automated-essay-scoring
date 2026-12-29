@@ -61,7 +61,7 @@ struct Competency: Identifiable {
         .init(
             page: 29,
             title: "Competência III",
-            description: "Selecionar, relacionar, organizar e interpretar informações, fatos, opiniões e argumentos em defesa de um ponto de vista.",
+            description: "Selecionar, relacionar, organizar e interpretar informações, fatos, opiniões e argumentos em defesa de um ponto de vista",
             zeroDescription: "Apresenta informações, fatos e opiniões não relacionados ao tema e sem defesa de um ponto de vista.",
             fortyDescription: "Apresenta informações, fatos e opiniões pouco relacionados ao tema ou incoerentes e sem defesa de um ponto de vista.",
             eightyDescription: "Apresenta informações, fatos e opiniões relacionados ao tema, mas desorganizados ou contraditórios e limitados aos argumentos dos textos motivadores, em defesa de um ponto de vista.",

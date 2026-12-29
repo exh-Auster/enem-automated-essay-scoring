@@ -14,6 +14,9 @@ enum Route: Hashable {
 
     /// The review of an iteration before it's submitted.
     case review(EssayIteration)
+
+    /// The levels of one competency of a scored iteration. `index` goes from 0 to 4.
+    case competency(EssayIteration, index: Int)
 }
 
 /// The app's selected tab and the essays tab's split view state.
@@ -105,6 +108,8 @@ extension Route {
             }
         case .review(let iteration):
             IterationReviewView(iteration: iteration)
+        case .competency(let iteration, let index):
+            CompetencyLevelsView(iteration: iteration, index: index)
         }
     }
 }
