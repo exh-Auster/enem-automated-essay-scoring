@@ -10,6 +10,8 @@ import SwiftUI
 
 struct EssayListView: View {
     @Environment(\.modelContext) var modelContext
+    @Environment(\.isWindowWide) private var isWindowWide
+    @Environment(Router.self) private var router
     @Query(sort: \Essay.creationDate, order: .reverse, animation: .bouncy) var essays: [Essay] // FIXME: sorting criteria
     
     @State private var showingCreateEssaySheet = false
@@ -17,19 +19,23 @@ struct EssayListView: View {
     @State private var listWidth: CGFloat = 0
     
     var body: some View {
+        @Bindable var router = router
+        
         Group {
             if essays.isEmpty {
                 EmptyEssayList {
                     showingCreateEssaySheet = true
                 }
             } else {
-                List {
+                List(selection: $router.selectedEssay) {
                     ForEach(essays) { essay in
-                        NavigationLink(value: Route.essay(essay)) {
+                        NavigationLink(value: essay) {
                             EssayRow(essay: essay)
+                                // A focused selection would turn the text white, but its background is a light tint.
+                                .foregroundStyle(Color.primary)
                         }
                         .navigationLinkIndicatorVisibility(.hidden)
-                        .listRowBackground(Color.clear)
+                        .listRowBackground(isWindowWide && essay == router.selectedEssay ? Color.ink.opacity(0.1) : .clear)
                         .listRowSeparatorTint(.hairline)
                         .readableListRow(in: listWidth, minimum: 20, top: 18, bottom: 18)
                     }
@@ -42,6 +48,14 @@ struct EssayListView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.paper)
+        .overlay(alignment: .trailing) {
+            if isWindowWide {
+                Rectangle()
+                    .fill(.hairline)
+                    .frame(width: 1)
+                    .ignoresSafeArea()
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("Configurações", systemImage: "gear") {

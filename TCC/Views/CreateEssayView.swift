@@ -37,7 +37,6 @@ struct CreateEssayView: View {
                         ForEach(availableTopics) { topic in
                             Button {
                                 createEssay(topic: topic)
-                                dismiss()
                             } label: {
                                 TopicRowView(topic: topic)
                             }
@@ -62,7 +61,8 @@ struct CreateEssayView: View {
         modelContext.insert(newEssay)
         try? modelContext.save()
         
-        router.show(.essay(newEssay))
+        router.selectedEssay = newEssay
+        dismiss()
     }
 }
 

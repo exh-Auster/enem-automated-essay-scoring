@@ -7,39 +7,89 @@
 
 import SwiftUI
 
-/// A screen pushed onto the essays tab's navigation stack.
+/// A screen pushed over an essay's list of iterations.
 enum Route: Hashable {
-    /// An essay's list of iterations.
-    case essay(Essay)
-
     /// An iteration: its editor while in progress, or its results once scored.
     case iteration(EssayIteration)
 
     /// The review of an iteration before it's submitted.
     case review(EssayIteration)
-
-    /// The results shown right after an iteration is scored.
-    case submittedResults(EssayIteration)
 }
 
-/// The app's selected tab and the essays tab's navigation stack.
+/// The app's selected tab and the essays tab's split view state.
+///
+/// The essays tab has two columns: the essays, and the selected essay's iterations. The screens that follow are pushed over
+/// the iterations and take the whole width. Compact widths collapse everything into one stack.
 @Observable
 final class Router {
     var selectedTab: NavigationOption = .essays
-    var path: [Route] = []
+
+    /// The essay whose iterations are on screen.
+    var selectedEssay: Essay? {
+        didSet {
+            guard selectedEssay != oldValue else { return }
+
+            isEssaySelectedAutomatically = false
+            path.removeAll()
+        }
+    }
+
+    /// The screens over the selected essay's iterations.
+    var path: [Route] = [] {
+        didSet {
+            guard path.isEmpty != oldValue.isEmpty else { return }
+
+            if !path.isEmpty {
+                isEssaySelectedAutomatically = false
+            }
+
+            updateColumnVisibility()
+        }
+    }
+
+    var columnVisibility: NavigationSplitViewVisibility = .all
+
+    /// Whether the app selected the essay to fill the second column, and the user hasn't opened anything in it.
+    private var isEssaySelectedAutomatically = false
+
+    /// Shows the essays only beside the iterations.
+    ///
+    /// The split view shows every column again when it collapses, like when an iPhone Duo closes, so this also undoes changes
+    /// that the app didn't make.
+    func updateColumnVisibility() {
+        let visibility: NavigationSplitViewVisibility = path.isEmpty ? .all : .detailOnly
+
+        if columnVisibility != visibility {
+            columnVisibility = visibility
+        }
+    }
 
     func show(_ route: Route) {
         path.append(route)
     }
 
-    /// Goes back to the list of iterations of the essay on screen.
+    /// Goes back to the list of iterations of the selected essay.
     func popToEssay() {
-        guard let index = path.lastIndex(where: { if case .essay = $0 { true } else { false } }) else {
-            path.removeAll()
-            return
+        path.removeAll()
+    }
+
+    /// Keeps the selection valid when the essays or the number of columns change.
+    ///
+    /// With two columns, the latest essay is selected so the second one isn't empty. With one, that would skip the list of
+    /// essays, so a selection that the user didn't make is undone.
+    ///
+    /// - Parameter essays: Every essay, from newest to oldest.
+    func updateSelection(essays: [Essay], hasColumns: Bool) {
+        if let selectedEssay, !essays.contains(selectedEssay) {
+            self.selectedEssay = nil
         }
 
-        path.removeSubrange((index + 1)...)
+        if hasColumns, selectedEssay == nil, let latest = essays.first {
+            selectedEssay = latest
+            isEssaySelectedAutomatically = true
+        } else if !hasColumns, isEssaySelectedAutomatically, path.isEmpty {
+            selectedEssay = nil
+        }
     }
 }
 
@@ -47,8 +97,6 @@ extension Route {
     @ViewBuilder
     var destination: some View {
         switch self {
-        case .essay(let essay):
-            IterationListView(essay: essay)
         case .iteration(let iteration):
             if iteration.isCompleted {
                 ResultsView(iteration: iteration)
@@ -57,8 +105,6 @@ extension Route {
             }
         case .review(let iteration):
             IterationReviewView(iteration: iteration)
-        case .submittedResults(let iteration):
-            ResultsView(iteration: iteration, isFirstPresentation: true)
         }
     }
 }
