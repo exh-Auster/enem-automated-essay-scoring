@@ -29,7 +29,7 @@ struct CreateEssayView: View {
                 ContentUnavailableView(
                     "Sem temas disponíveis",
                     systemImage: "tray",
-                    description: Text("Você adicionou todos os temas de redação.\nPara criar uma nova iteração, abra um tema e toque no botão \(Image(systemName: "plus.circle")).")
+                    description: Text("Você adicionou todos os temas de redação.\nPara escrever uma nova versão, abra um tema e toque em Nova.")
                 )
             case false:
                 List {

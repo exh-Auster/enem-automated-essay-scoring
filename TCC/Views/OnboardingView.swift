@@ -20,8 +20,8 @@ struct OnboardingView: View {
         ),
         (
             "circle.dotted.and.circle",
-            "Crie sua primeira iteração",
-            "Cada iteração representa uma tentativa de desenvolver uma redação em um determinado tema."
+            "Escreva sua primeira versão",
+            "Cada versão é uma tentativa de desenvolver uma redação em um determinado tema."
         ),
         (
             "pencil",
@@ -36,7 +36,7 @@ struct OnboardingView: View {
         (
             "arrow.trianglehead.2.counterclockwise.rotate.90",
             "Continue a praticar",
-            "Aprimore iterações anteriores, ou comece uma nova redação sobre qualquer tema disponível."
+            "Aprimore versões anteriores, ou comece uma nova redação sobre qualquer tema disponível."
         ),
     ]
     
@@ -102,6 +102,7 @@ struct OnboardingView: View {
                 .padding(.vertical, 10)
         }
         .buttonStyle(.glassProminent)
+        .tint(.panel)
         .buttonSizing(.flexible)
     }
 }
@@ -117,7 +118,7 @@ struct OnboardingRow: View {
         HStack(alignment: .center, spacing: 16) {
             Image(systemName: systemImage)
                 .font(.title)
-                .foregroundStyle(.blue)
+                .foregroundStyle(.tint)
                 .frame(width: 36, alignment: .center)
             
             VStack(alignment: .leading, spacing: 4) {
