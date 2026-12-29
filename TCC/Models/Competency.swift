@@ -93,3 +93,18 @@ struct Competency: Identifiable {
         )
     ]
 }
+
+// MARK: - Names
+
+extension Competency {
+    /// The names the results use, in competency order.
+    static let shortNames = ["Norma culta", "Tema e repertório", "Argumentação", "Coesão", "Intervenção"]
+
+    /// The names the competency screen uses, in competency order.
+    static let names = ["Norma culta", "Tema e repertório", "Argumentação", "Coesão", "Proposta de intervenção"]
+
+    /// The description of a level from 0 to 5.
+    func levelDescription(_ level: Int) -> String {
+        levels.first { $0.0 == level * 40 }?.1 ?? ""
+    }
+}

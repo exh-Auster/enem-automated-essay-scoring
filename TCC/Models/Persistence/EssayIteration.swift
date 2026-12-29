@@ -21,7 +21,7 @@ class EssayIteration {
     
     /// The points for competencies 1 to 5, or `nil` until the iteration is scored.
     var scores: [Int]? {
-        competencyScores.isEmpty ? nil : competencyScores.map(\.points)
+        competencyScores.count == 5 ? competencyScores.map(\.points) : nil
     }
     
     var totalScore: Int? {
