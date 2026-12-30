@@ -20,7 +20,8 @@ enum SchemaV1: VersionedSchema {
     nonisolated final class Topic {
         var title: String
         var source: String?
-        var essays: [Essay] = []
+        // SwiftData sometimes fails to infer this inverse while another thread uses SwiftData.
+        @Relationship(inverse: \Essay.topic) var essays: [Essay] = []
         var stimulusTexts: [[String: String]]
 
         init(title: String, source: String?, stimulusTexts: [[String: String]]) {
