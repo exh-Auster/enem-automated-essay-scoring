@@ -18,7 +18,6 @@ final class EditEssayViewModel {
         let id: UUID
         let number: Int
         var text: String
-        var isExpanded: Bool
 
         var wordCount: Int {
             EssayIteration.wordCount(of: text)
@@ -36,8 +35,8 @@ final class EditEssayViewModel {
     /// One row per paragraph in `iteration.paragraphs`, in the same order.
     ///
     /// The model stores paragraphs as plain strings, so the editor keeps each
-    /// one's identity and expanded state here.
-    private var rows: [Row]
+    /// one's identity here.
+    private var rows: [Paragraph.ID]
 
     /// The problem found by the last `review()`, kept while its alert dismisses.
     var reviewProblem: ReviewProblem?
@@ -49,7 +48,7 @@ final class EditEssayViewModel {
 
     init(iteration: EssayIteration) {
         self.iteration = iteration
-        self.rows = iteration.paragraphs.map { _ in Row() }
+        self.rows = iteration.paragraphs.map { _ in UUID() }
     }
 
     // MARK: Paragraphs
@@ -57,11 +56,11 @@ final class EditEssayViewModel {
     var paragraphs: [Paragraph] {
         get {
             zip(rows, iteration.paragraphs).enumerated().map { offset, pair in
-                Paragraph(id: pair.0.id, number: offset + 1, text: pair.1, isExpanded: pair.0.isExpanded)
+                Paragraph(id: pair.0, number: offset + 1, text: pair.1)
             }
         }
         set {
-            rows = newValue.map { Row(id: $0.id, isExpanded: $0.isExpanded) }
+            rows = newValue.map(\.id)
 
             let texts = newValue.map(\.text)
             if texts != iteration.paragraphs {
@@ -73,36 +72,38 @@ final class EditEssayViewModel {
     func addParagraphs(count: Int = 1, at index: Int) {
         withAnimation {
             iteration.paragraphs.insert(contentsOf: repeatElement("", count: count), at: index)
-            rows.insert(contentsOf: (0..<count).map { _ in Row() }, at: index)
+            rows.insert(contentsOf: (0..<count).map { _ in UUID() }, at: index)
         }
     }
 
-    func addParagraph(after id: Paragraph.ID) {
-        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
-
-        addParagraphs(at: index + 1)
-    }
-
     func removeParagraph(_ id: Paragraph.ID) {
-        guard let index = rows.firstIndex(where: { $0.id == id }) else { return }
+        guard let index = rows.firstIndex(of: id) else { return }
 
-        removeParagraphs(at: IndexSet(integer: index))
-    }
-
-    func removeParagraphs(at offsets: IndexSet) {
         withAnimation {
-            iteration.paragraphs.remove(atOffsets: offsets)
-            rows.remove(atOffsets: offsets)
+            _ = iteration.paragraphs.remove(at: index)
+            rows.remove(at: index)
         }
     }
 
     /// Matches the rows to paragraphs that changed outside the editor, such as
-    /// in an iCloud sync.
-    func syncRows() {
+    /// in an iCloud sync or in another window.
+    func syncRows(from oldParagraphs: [String]) {
+        guard rows.count != iteration.paragraphs.count else { return }
+
+        // The other paragraphs keep their rows, so the cursor stays in its text.
+        if rows.count == oldParagraphs.count {
+            for change in iteration.paragraphs.difference(from: oldParagraphs) {
+                switch change {
+                case .remove(let offset, _, _): rows.remove(at: offset)
+                case .insert(let offset, _, _): rows.insert(UUID(), at: offset)
+                }
+            }
+        }
+
         let difference = iteration.paragraphs.count - rows.count
 
         if difference > 0 {
-            rows.append(contentsOf: (0..<difference).map { _ in Row() })
+            rows.append(contentsOf: (0..<difference).map { _ in UUID() })
         } else if difference < 0 {
             rows.removeLast(-difference)
         }
@@ -165,7 +166,7 @@ final class EditEssayViewModel {
     private func replaceParagraphs(_ replace: () -> Void) {
         withAnimation {
             replace()
-            rows = iteration.paragraphs.map { _ in Row() }
+            rows = iteration.paragraphs.map { _ in UUID() }
         }
     }
 
@@ -179,12 +180,5 @@ final class EditEssayViewModel {
         }
 
         return try String(contentsOf: fileURL, encoding: .utf8)
-    }
-}
-
-private extension EditEssayViewModel {
-    struct Row {
-        var id = UUID()
-        var isExpanded = true
     }
 }

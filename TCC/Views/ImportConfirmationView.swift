@@ -57,6 +57,7 @@ struct ImportConfirmationView: View {
                         importedText = revisedImportedText
                         dismiss()
                     }
+                    .tint(.panel)
                     .disabled(revisedImportedText.isEmpty)
                 }
             }
