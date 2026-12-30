@@ -182,6 +182,30 @@ struct ScoringServiceTests {
         }
     }
 
+    /// The user can cancel while the models download, and then delete the essay.
+    @Test(.timeLimit(.minutes(1))) func scoringCancelledDuringLoadIgnoresTheIteration() async throws {
+        let (loading, continuation) = AsyncStream.makeStream(of: Void.self)
+        let service = ScoringService {
+            for await _ in loading {}
+            return StubEssayScorer()
+        }
+        let iteration = makeIteration()
+        container.mainContext.insert(iteration)
+        try container.mainContext.save()
+
+        let scoring = Task { try await service.score(iteration) }
+        await Task.yield()
+        scoring.cancel()
+
+        container.mainContext.delete(iteration)
+        try container.mainContext.save()
+        continuation.finish()
+
+        await #expect(throws: CancellationError.self) {
+            try await scoring.value
+        }
+    }
+
     @Test func recordStoresAllCompetencies() {
         let iteration = EssayIteration(date: .now)
 

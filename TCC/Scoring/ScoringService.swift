@@ -58,6 +58,9 @@ final class ScoringService {
 
         let scorer = try await loadedScorer()
 
+        // The user may have cancelled during the load and deleted the essay.
+        try Task.checkCancellation()
+
         // A removal may have started while the scorer loaded.
         guard !isRemovingModels else {
             throw ScoringError.modelsUnavailable

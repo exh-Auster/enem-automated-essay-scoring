@@ -37,9 +37,23 @@ struct ResultsView: View {
     }
 }
 
-/// The score panel and the competencies.
+/// The score panel and the competencies. The scoring transition builds it up part by part.
 struct ResultsContent: View {
+    /// The parts on screen.
+    struct Reveal: Equatable {
+        var isPanelShown = true
+        var isTotalLit = true
+        var areRowsShown = true
+
+        static let hidden = Reveal(isPanelShown: false, isTotalLit: false, areRowsShown: false)
+    }
+
+    static let gridCoordinateSpace = "scorePanel"
+
     let iteration: EssayIteration
+    var reveal = Reveal()
+    /// Called with the score grid's frame. In one column, it's measured with the panel in its final position.
+    var onGridFrameChange: (CGRect) -> Void = { _ in }
 
     @Environment(Router.self) private var router
     @Environment(\.isWindowWide) private var isWindowWide
@@ -65,6 +79,7 @@ struct ResultsContent: View {
                 panel
 
                 details
+                    .modifier(RowsReveal(isShown: reveal.areRowsShown))
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -76,8 +91,11 @@ struct ResultsContent: View {
         ArrangementView {
             columnPanel
         } secondary: {
+            // Until the score lands, the words are here.
             columnDetails
+                .modifier(RowsReveal(isShown: reveal.areRowsShown))
         }
+        .coordinateSpace(.named(Self.gridCoordinateSpace))
     }
 
     /// The panel as tall as the screen, with the total in the middle.
@@ -91,6 +109,7 @@ struct ResultsContent: View {
             .font(.subheadline)
             .foregroundStyle(.white)
             .padding(.horizontal, 24)
+            .opacity(reveal.isTotalLit ? 1 : 0)
         }
         .padding(.bottom, 18)
         .background(.panel)
@@ -150,16 +169,26 @@ struct ResultsContent: View {
         .padding(.top, 4)
         .padding(.bottom, 18)
         .frame(maxWidth: .infinity)
+        .coordinateSpace(.named(Self.gridCoordinateSpace))
         .background(alignment: .bottom) {
             // Reaches past the top of the screen, under the navigation bar, and behind iPhone Duo's side column.
             Color.panel
                 .padding(.top, -1_000)
                 .ignoresSafeArea(edges: .horizontal)
         }
+        .visualEffect { [isShown = reveal.isPanelShown] content, proxy in
+            content.offset(y: isShown ? 0 : -proxy.frame(in: .global).maxY)
+        }
     }
 
     private func grid(fillsHeight: Bool) -> some View {
-        ScoreGrid(total: iteration.totalScore, fillsHeight: fillsHeight)
+        ScoreGrid(total: iteration.totalScore, isLit: reveal.isTotalLit, fillsHeight: fillsHeight)
+            .accessibilityHidden(!reveal.isTotalLit)
+            .onGeometryChange(for: CGRect.self) { proxy in
+                proxy.frame(in: .named(Self.gridCoordinateSpace))
+            } action: { frame in
+                onGridFrameChange(frame)
+            }
     }
 
     @ViewBuilder
@@ -237,6 +266,18 @@ private struct CompetencyLevelSummary: View {
             description: Competency.competencies[index].levelDescription(level),
             status: status
         )
+    }
+}
+
+/// Fades the parts under the panel in, rising into place.
+private struct RowsReveal: ViewModifier {
+    let isShown: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .offset(y: isShown ? 0 : 14)
+            .animation(.easeOut(duration: 0.45), value: isShown)
     }
 }
 
