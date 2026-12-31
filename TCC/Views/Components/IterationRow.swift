@@ -10,35 +10,48 @@ import TipKit
 
 struct IterationRow: View {
     let iteration: EssayIteration
-    
+
     let pendingScoreTip = PendingScoreTip()
-    
-    var creationDate: String {
-        iteration.creationDate.formatted(date: .numeric, time: .omitted)
-    }
-    
-    var submissionDate: String? {
-        iteration.submissionDate?.formatted(date: .numeric, time: .omitted)
-    }
-    
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack {
-            // TODO: creation date vs. submission date
-            VStack(alignment: .leading) {
-                Text(creationDate + ((submissionDate != nil) ? " ~ \(submissionDate ?? "")" : ""))
-                    .textScale(.secondary)
-                    .textCase(.uppercase)
-                    .fontWeight(.light)
-                    .foregroundStyle(.secondary)
-                
-                Text("Iteração \(iteration.number)")
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 20))
+
+        layout {
+            if iteration.isCompleted {
+                ScoreMatrix(levels: iteration.levels, pitch: 12, diameter: 9.5)
+            } else {
+                ScoreMatrix(levels: nil, pitch: 12, diameter: 9.5)
+                    .popoverTip(pendingScoreTip, arrowEdge: .top)
             }
-            
-            Spacer()
-            
-            ScoreBadgeView(type: iteration.isCompleted ? .totalSmall : .pending, score: iteration.totalScore ?? -1)
-                .popoverTip(pendingScoreTip, arrowEdge: .top)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Versão \(iteration.number)")
+                    .fontWeight(.medium)
+
+                Group {
+                    if let submissionDate = iteration.submissionDate {
+                        Text(submissionDate, format: .dateTime.day().month(.wide))
+                    } else {
+                        Text("Rascunho")
+                    }
+                }
+                .font(.subheadline)
+                .foregroundStyle(.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if iteration.isCompleted, let total = iteration.totalScore {
+                Text(total, format: .number.grouping(.never))
+                    .font(.title3.monospaced().bold())
+                    .foregroundStyle(.ink)
+                    .accessibilityLabel(Text("Nota estimada: \(total) de 1000"))
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -61,7 +74,7 @@ struct IterationRow: View {
                 IterationRow(iteration: iteration)
             }
         }
-        .navigationTitle("Iterations")
+        .navigationTitle("Versões")
         .navigationSubtitle(Topic.all.first!.title)
     }
 }

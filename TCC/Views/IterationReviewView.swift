@@ -106,7 +106,7 @@ struct IterationReviewView: View {
         }
         
         iteration.submissionDate = .now
-        router.show(.submittedResults(iteration))
+        router.path = [.iteration(iteration)]
     }
 }
 

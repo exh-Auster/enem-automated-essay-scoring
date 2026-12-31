@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage("needsOnboarding") var needsOnboarding = true
     
     @Environment(\.dismiss) var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(ScoringService.self) private var scoringService
     @Environment(CompetencyModelStore.self) private var modelStore
     
@@ -84,6 +85,8 @@ struct SettingsView: View {
                 Button("Refazer Introdução", systemImage: "arrow.counterclockwise") {
                     needsOnboarding = true
                 }
+                // On the gray cells of dark mode, ink text is under 4.5:1.
+                .tint(colorScheme == .dark ? Color.ink.mix(with: .white, by: 0.2) : nil)
             }
             
             if debugToggleVisible || debugEnabled {
