@@ -7,7 +7,6 @@
 
 import BackgroundAssets
 import CoreML
-import CryptoKit
 import Foundation
 import OSLog
 import System
@@ -63,7 +62,7 @@ final class CompetencyModelStore {
     func refresh() async {
         guard checksDevice, !isPreparing else { return }
 
-        let isAvailable = await Self.isAvailableLocally()
+        let isAvailable = Self.isAvailableLocally()
 
         // A download or compile may have started during the check.
         guard !isPreparing else { return }
@@ -88,10 +87,12 @@ final class CompetencyModelStore {
         defer { isPreparing = false }
 
         do {
-            // `assetPack(withID:)` asks the server, so it's only called when the pack needs downloading. Calling it
+            // `manifest` asks the server, so it's only called when the pack needs downloading. Calling it
             // first would fail offline even with the pack on the device.
-            if await !Self.isAvailableLocally() {
-                let assetPack = try await manager.assetPack(withID: Self.assetPackID)
+            if !Self.isAvailableLocally() {
+                guard let assetPack = try await manager.manifest.assetPack(withID: Self.assetPackID) else {
+                    throw ScoringError.modelsUnavailable
+                }
 
                 phase = .downloading(fractionCompleted: 0)
 
@@ -132,7 +133,7 @@ final class CompetencyModelStore {
             return urls
         } catch {
             // Leaves `.compiling` or `.downloading` behind otherwise, and `refresh()` wouldn't change it.
-            phase = await Self.isAvailableLocally() ? .ready : .notDownloaded
+            phase = Self.isAvailableLocally() ? .ready : .notDownloaded
             throw error
         }
     }
@@ -165,38 +166,13 @@ final class CompetencyModelStore {
     }
 
     /// Whether the asset pack is on the device.
-    nonisolated private static func isAvailableLocally() async -> Bool {
-        if #available(iOS 26.4, *) {
-            return AssetPackManager.shared.assetPackIsAvailableLocally(withID: assetPackID)
-        }
-
-        let status = try? await AssetPackManager.shared.status(ofAssetPackWithID: assetPackID)
-
-        return status?.contains(.downloaded) ?? false
+    nonisolated private static func isAvailableLocally() -> Bool {
+        AssetPackManager.shared.assetPackIsAvailableLocally(withID: assetPackID)
     }
 
     /// Names the folder that holds the models compiled from the asset pack on the device.
-    ///
-    /// iOS 27.2 and later report the local version. Earlier versions can't, and the manifest's version may be
-    /// newer than the one on the device, so they hash the packages' `Manifest.json` files instead, which get new
-    /// identifiers each time a package is saved.
     nonisolated private static func localVersionKey() throws -> String {
-        if #available(iOS 27.2, *) {
-            return "v\(try AssetPackManager.shared.localVersion(ofAssetPackWithID: assetPackID))"
-        }
-
-        var hash = SHA256()
-
-        for name in modelNames {
-            hash.update(data: try AssetPackManager.shared.contents(
-                at: FilePath("\(name).mlpackage/Manifest.json"),
-                searchingInAssetPackWithID: assetPackID
-            ))
-        }
-
-        let digest = hash.finalize().prefix(8).map { String(format: "%02x", $0) }.joined()
-
-        return "h\(digest)"
+        "v\(try AssetPackManager.shared.localVersion(ofAssetPackWithID: assetPackID))"
     }
 
     /// Compiles a model package from the asset pack and moves the compiled model to `destinationURL`.
