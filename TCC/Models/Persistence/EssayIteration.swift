@@ -48,7 +48,9 @@ extension EssayIteration {
         }
         
         set {
-            paragraphs = newValue.components(separatedBy: .newlines).filter({ !$0.isEmpty })
+            paragraphs = newValue.components(separatedBy: .newlines).filter {
+                !$0.trimmingCharacters(in: .whitespaces).isEmpty
+            }
         }
     }
     
@@ -60,10 +62,6 @@ extension EssayIteration {
     var lengthText: String {
         // TODO: use string catalogs for pluralization
         "\(wordCount) \(wordCount != 1 ? "palavras" : "palavra") em \(paragraphs.count) \(paragraphs.count != 1 ? "parágrafos" : "parágrafo")"
-    }
-    
-    var paragraphCount: Int {
-        paragraphs.count
     }
     
     /// The iteration's position among its essay's iterations by creation date, starting at 1.

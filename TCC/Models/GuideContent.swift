@@ -16,6 +16,9 @@ enum GuideContent {
         43, 46, 49, 52, 55, 58, 61, 64, 67, 70
     ]
     
+    /// The whole document, from its cover.
+    static let url = URL(string: baseURLString)
+
     static func url(forPage page: Int) -> URL? {
         URL(string: "\(baseURLString)#page=\(page)")
     }

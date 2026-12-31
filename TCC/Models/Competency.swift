@@ -10,7 +10,6 @@ import Foundation
 struct Competency: Identifiable {
     let id = UUID()
     let page: Int
-    let title: String
     let description: String
     
     let zeroDescription: String
@@ -38,7 +37,6 @@ struct Competency: Identifiable {
     static let competencies: [Competency] = [
         .init(
             page: 14,
-            title: "Competência I",
             description: "Demonstrar domínio da modalidade escrita formal da língua portuguesa",
             zeroDescription: "Demonstra desconhecimento da modalidade escrita formal da língua portuguesa.",
             fortyDescription: "Demonstra domínio precário da modalidade escrita formal da língua portuguesa, de forma sistemática, com diversificados e frequentes desvios gramaticais, de escolha de registro e de convenções da escrita.",
@@ -49,7 +47,6 @@ struct Competency: Identifiable {
         ),
         .init(
             page: 16,
-            title: "Competência II",
             description: "Compreender a proposta de redação e aplicar conceitos das várias áreas de conhecimento para desenvolver o tema dentro dos limites estruturais do texto dissertativo-argumentativo em prosa",
             zeroDescription: "Fuga ao tema/não atendimento à estrutura dissertativo-argumentativa. Nestes casos a redação recebe nota 0 (zero) e é anulada.",
             fortyDescription: "Apresenta o assunto, tangenciando o tema, ou demonstra domínio precário do texto dissertativo-argumentativo, com traços constantes de outros tipos textuais.",
@@ -60,7 +57,6 @@ struct Competency: Identifiable {
         ),
         .init(
             page: 29,
-            title: "Competência III",
             description: "Selecionar, relacionar, organizar e interpretar informações, fatos, opiniões e argumentos em defesa de um ponto de vista",
             zeroDescription: "Apresenta informações, fatos e opiniões não relacionados ao tema e sem defesa de um ponto de vista.",
             fortyDescription: "Apresenta informações, fatos e opiniões pouco relacionados ao tema ou incoerentes e sem defesa de um ponto de vista.",
@@ -71,7 +67,6 @@ struct Competency: Identifiable {
         ),
         .init(
             page: 32,
-            title: "Competência IV",
             description: "Demonstrar conhecimento dos mecanismos linguísticos necessários para a construção da argumentação",
             zeroDescription: "Não articula as informações.",
             fortyDescription: "Articula as partes do texto de forma precária.",
@@ -82,7 +77,6 @@ struct Competency: Identifiable {
         ),
         .init(
             page: 35,
-            title: "Competência V",
             description: "Elaborar proposta de intervenção para o problema abordado, respeitando os direitos humanos",
             zeroDescription: "Não apresenta proposta de intervenção ou apresenta proposta não relacionada ao tema ou ao assunto.",
             fortyDescription: "Apresenta proposta de intervenção vaga, precária ou relacionada apenas ao assunto.",

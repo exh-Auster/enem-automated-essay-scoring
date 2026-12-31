@@ -33,7 +33,6 @@ struct EditEssayViewModelTests {
 
         #expect(viewModel.paragraphs.map(\.text) == ["Um.", "Dois."])
         #expect(viewModel.paragraphs.map(\.number) == [1, 2])
-        #expect(viewModel.paragraphs.allSatisfy { $0.isExpanded })
         #expect(Set(viewModel.paragraphs.map(\.id)).count == 2)
     }
 
@@ -53,7 +52,7 @@ struct EditEssayViewModelTests {
         let viewModel = EditEssayViewModel(iteration: iteration)
         let ids = viewModel.paragraphs.map(\.id)
 
-        viewModel.addParagraph(after: ids[0])
+        viewModel.addParagraphs(at: 1)
 
         #expect(iteration.paragraphs == ["Um.", "", "Dois."])
         try #require(viewModel.paragraphs.count == 3)
@@ -71,19 +70,6 @@ struct EditEssayViewModelTests {
         #expect(iteration.paragraphs == ["Um.", "Três."])
         #expect(viewModel.paragraphs.map(\.id) == [ids[0], ids[2]])
         #expect(viewModel.paragraphs.map(\.number) == [1, 2])
-    }
-
-    @Test func expandedStateStaysWithItsParagraph() throws {
-        let viewModel = EditEssayViewModel(iteration: makeIteration(paragraphs: ["Um.", "Dois."]))
-        try #require(viewModel.paragraphs.count == 2)
-        let collapsedID = viewModel.paragraphs[1].id
-
-        viewModel.paragraphs[1].isExpanded = false
-        viewModel.addParagraphs(at: 0)
-
-        let collapsed = viewModel.paragraphs.filter { !$0.isExpanded }
-        #expect(collapsed.map(\.id) == [collapsedID])
-        #expect(collapsed.first?.text == "Dois.")
     }
 
     @Test func editingAParagraphUpdatesTheIteration() throws {
@@ -108,14 +94,40 @@ struct EditEssayViewModelTests {
         let firstID = try #require(viewModel.paragraphs.first).id
 
         iteration.paragraphs.append("Três.")
-        viewModel.syncRows()
+        viewModel.syncRows(from: ["Um.", "Dois."])
         #expect(viewModel.paragraphs.map(\.text) == ["Um.", "Dois.", "Três."])
         #expect(viewModel.paragraphs.first?.id == firstID)
 
         iteration.paragraphs = ["Um."]
-        viewModel.syncRows()
+        viewModel.syncRows(from: ["Um.", "Dois.", "Três."])
         #expect(viewModel.paragraphs.map(\.text) == ["Um."])
         #expect(viewModel.paragraphs.first?.id == firstID)
+    }
+
+    /// The cursor follows a row's identity.
+    @Test func rowsKeepTheirTextWhenAnotherWindowChangesTheParagraphs() {
+        let old = ["Um.", "Dois.", "Três."]
+        let iteration = makeIteration(paragraphs: old)
+        let viewModel = EditEssayViewModel(iteration: iteration)
+        let ids = viewModel.paragraphs.map(\.id)
+
+        iteration.paragraphs = ["Dois.", "Três."]
+        viewModel.syncRows(from: old)
+        #expect(viewModel.paragraphs.map(\.id) == [ids[1], ids[2]])
+
+        iteration.paragraphs = ["Dois.", "Novo.", "Três."]
+        viewModel.syncRows(from: ["Dois.", "Três."])
+        #expect(viewModel.paragraphs.map(\.text) == ["Dois.", "Novo.", "Três."])
+        #expect(viewModel.paragraphs.first?.id == ids[1])
+        #expect(viewModel.paragraphs.last?.id == ids[2])
+    }
+
+    @Test func importingSkipsBlankLines() {
+        let iteration = makeIteration(paragraphs: [])
+
+        iteration.fullText = "Um.\n \n\t\n\u{A0}\nDois."
+
+        #expect(iteration.paragraphs == ["Um.", "Dois."])
     }
 
     // MARK: Review
