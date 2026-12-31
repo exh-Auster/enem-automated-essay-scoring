@@ -30,8 +30,8 @@ struct OnboardingView: View {
         ),
         (
             "sparkles",
-            "Revise e submeta",
-            "A avaliação é realizada por meio de IA local: suas redaçoes nunca saem do seu dispositivo."
+            "Revise e avalie",
+            "A IA avalia sua redação no próprio dispositivo. Com o iCloud ativado, suas redações são sincronizadas pela sua conta."
         ),
         (
             "arrow.trianglehead.2.counterclockwise.rotate.90",

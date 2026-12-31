@@ -23,7 +23,7 @@ struct IterationListView: View {
                 ContentUnavailableView {
                     Label("Escreva sua primeira versão", systemImage: "text.badge.plus")
                 } description: {
-                    Text("Você pode ter apenas uma versão em andamento para cada tema de redação. Após o envio e a avaliação, você poderá começar uma nova versão.")
+                    Text("Você pode ter apenas uma versão em andamento para cada tema de redação. Após a avaliação, você poderá começar uma nova versão.")
                 } actions: {
                     Button("Começar a escrever") {
                         withAnimation {

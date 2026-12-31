@@ -55,6 +55,12 @@ extension EssayIteration {
     var wordCount: Int {
         Self.wordCount(of: fullText)
     }
+
+    /// The number of words and paragraphs, such as "312 palavras em 4 parágrafos".
+    var lengthText: String {
+        // TODO: use string catalogs for pluralization
+        "\(wordCount) \(wordCount != 1 ? "palavras" : "palavra") em \(paragraphs.count) \(paragraphs.count != 1 ? "parágrafos" : "parágrafo")"
+    }
     
     var paragraphCount: Int {
         paragraphs.count

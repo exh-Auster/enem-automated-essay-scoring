@@ -18,6 +18,8 @@ struct ContentView: View {
     
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     
+    @State private var isLandscape = false
+
     private var isWindowWide: Bool {
         horizontalSizeClass == .regular
     }
@@ -46,11 +48,23 @@ struct ContentView: View {
                     }
                 }
                 .navigationSplitViewStyle(.balanced)
+                // Lets the results' panel reach the top of the screen. With the lists on screen, the split view would put the
+                // essays over the versions on the first launch on iPad.
+                .ignoresSafeArea(.container, edges: router.path.isEmpty ? [] : .top)
                 .background(.paper)
             }
             
             Tab("Guia", systemImage: "text.book.closed", value: .guide) {
                 GuideView()
+            }
+        }
+        .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { isLandscape = $0 }
+        .overlay(alignment: .top) {
+            // In landscape, iPadOS keeps the clock dark over the panel. Paper behind it keeps it readable.
+            if isWindowWide, isLandscape {
+                Color.clear
+                    .frame(height: 0)
+                    .background(.paper, ignoresSafeAreaEdges: .top)
             }
         }
         .fullScreenCover(isPresented: $needsOnboarding) {
